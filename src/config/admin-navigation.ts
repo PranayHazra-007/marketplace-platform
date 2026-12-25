@@ -1,0 +1,118 @@
+import {
+  Archive,
+  BadgePercent,
+  Bell,
+  Boxes,
+  ChartNoAxesCombined,
+  ClipboardList,
+  CreditCard,
+  FileClock,
+  FileText,
+  Headset,
+  Images,
+  LayoutDashboard,
+  ListTree,
+  Package,
+  RotateCcw,
+  Settings,
+  ShieldCheck,
+  SlidersHorizontal,
+  Star,
+  Store,
+  Tag,
+  Truck,
+  UserCog,
+  UserRound,
+  Users,
+  Wallet,
+  Warehouse,
+  type LucideIcon,
+} from 'lucide-react';
+
+type NavItem = { label: string; slug: string; icon: LucideIcon; implemented?: boolean };
+type NavGroup = { label: string; icon: LucideIcon; items: NavItem[] };
+
+export const adminNavigation: NavGroup[] = [
+  {
+    label: 'Overview',
+    icon: LayoutDashboard,
+    items: [{ label: 'Dashboard', slug: 'dashboard', icon: LayoutDashboard, implemented: true }],
+  },
+  {
+    label: 'Catalog',
+    icon: Boxes,
+    items: [
+      { label: 'Products', slug: 'products', icon: Package },
+      { label: 'Categories', slug: 'categories', icon: ListTree },
+      { label: 'Brands', slug: 'brands', icon: Tag },
+      { label: 'Attributes & Variants', slug: 'attributes', icon: SlidersHorizontal },
+      { label: 'Inventory', slug: 'inventory', icon: Archive },
+      { label: 'Warehouses', slug: 'warehouses', icon: Warehouse },
+    ],
+  },
+  {
+    label: 'Sales',
+    icon: ClipboardList,
+    items: [
+      { label: 'Orders', slug: 'orders', icon: ClipboardList },
+      { label: 'Payments', slug: 'payments', icon: CreditCard },
+      { label: 'Shipping', slug: 'shipping', icon: Truck },
+      { label: 'Returns & Refunds', slug: 'returns', icon: RotateCcw },
+      { label: 'Invoices', slug: 'invoices', icon: FileText },
+    ],
+  },
+  {
+    label: 'User Management',
+    icon: Users,
+    items: [
+      { label: 'Customers', slug: 'customers', icon: Users },
+      { label: 'Sellers', slug: 'sellers', icon: Store },
+      { label: 'Delivery Agents', slug: 'delivery-agents', icon: Truck },
+      { label: 'Admin Users', slug: 'admin-users', icon: UserCog },
+      { label: 'Roles & Permissions', slug: 'roles', icon: ShieldCheck },
+    ],
+  },
+  {
+    label: 'Marketing',
+    icon: BadgePercent,
+    items: [
+      { label: 'Coupons & Discounts', slug: 'coupons', icon: BadgePercent },
+      { label: 'Reviews & Ratings', slug: 'reviews', icon: Star },
+      { label: 'Banners & CMS', slug: 'cms', icon: Images },
+      { label: 'Notifications', slug: 'notifications', icon: Bell },
+    ],
+  },
+  {
+    label: 'Business',
+    icon: ChartNoAxesCombined,
+    items: [
+      { label: 'Reports & Analytics', slug: 'reports', icon: ChartNoAxesCombined },
+      { label: 'Customer Support', slug: 'support', icon: Headset },
+      { label: 'Seller Settlements', slug: 'settlements', icon: Wallet },
+    ],
+  },
+  {
+    label: 'System',
+    icon: Settings,
+    items: [
+      { label: 'Settings', slug: 'settings', icon: Settings },
+      { label: 'Audit Logs', slug: 'audit-logs', icon: FileClock },
+    ],
+  },
+];
+
+export const adminProfilePage = {
+  label: 'My profile',
+  slug: 'profile',
+  path: '/admin/profile',
+  group: 'Account',
+  icon: UserRound,
+  implemented: true,
+};
+
+export const adminPages = [
+  ...adminNavigation.flatMap(({ label: group, items }) =>
+    items.map((item) => ({ ...item, group, path: '/admin/' + item.slug })),
+  ),
+  adminProfilePage,
+];
