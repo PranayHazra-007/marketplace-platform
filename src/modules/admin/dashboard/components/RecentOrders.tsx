@@ -1,3 +1,4 @@
+import {Link} from 'react-router-dom'
 import { Eye, Package, Receipt } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
@@ -146,7 +147,7 @@ export function RecentOrders({ request }: { request: DashboardRequest }) {
       >
         {selected && (
           <>
-            <div className="order-drawer-summary">
+            <Button asChild variant="outline"><Link to={'/admin/orders/list/'+selected.id}>Full order details</Link></Button><div className="order-drawer-summary">
               <div>
                 <span>Order total</span>
                 <strong>{formatCurrency(selected.total)}</strong>

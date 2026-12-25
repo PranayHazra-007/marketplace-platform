@@ -25,7 +25,7 @@ export const warehouseQueries = {
 };
 function useWarehouseMutation<TInput, TOutput>(mutationFn: (input: TInput) => Promise<TOutput>, message: string) {
   const client = useQueryClient();
-  return useMutation({ mutationFn, onSuccess: async () => { await Promise.all([client.invalidateQueries({ queryKey: warehouseKey }), client.invalidateQueries({ queryKey: inventoryKey }), client.invalidateQueries({ queryKey: ['admin', 'products'] }), client.invalidateQueries({ queryKey: ['admin', 'dashboard'] })]); toast.success(message); }, onError: (error) => toast.error(error instanceof Error ? error.message : 'Warehouse operation failed.') });
+  return useMutation({ mutationFn, onSuccess: async () => { await Promise.all([client.invalidateQueries({ queryKey: ['admin','orders'] }),client.invalidateQueries({ queryKey: warehouseKey }), client.invalidateQueries({ queryKey: inventoryKey }), client.invalidateQueries({ queryKey: ['admin', 'products'] }), client.invalidateQueries({ queryKey: ['admin', 'dashboard'] })]); toast.success(message); }, onError: (error) => toast.error(error instanceof Error ? error.message : 'Warehouse operation failed.') });
 }
 export const useSaveWarehouse = () => useWarehouseMutation((input: { id?: string; values: Parameters<typeof warehouseService.save>[0] }) => warehouseService.save(input.values, input.id), 'Warehouse saved');
 export const useWarehouseStatus = () => useWarehouseMutation((input: { id: string; active: boolean }) => warehouseService.status(input.id, input.active), 'Warehouse status updated');

@@ -23,6 +23,7 @@ export function Sidebar({
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   if(lastPath!==pathname){
     setLastPath(pathname)
+    if (pathname.startsWith('/admin/orders/')) setExpanded({...expanded, Sales:true, orders:true})
     if(pathname.startsWith('/admin/customers/')) setExpanded({...expanded,'User Management':true,customers:true})
   }
   const id = useId();

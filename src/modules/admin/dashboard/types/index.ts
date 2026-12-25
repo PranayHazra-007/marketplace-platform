@@ -29,7 +29,7 @@ export type StockStatus = 'In stock' | 'Low stock' | 'Out of stock';
 
 export type Order = {
   id: string;
-  customerId?:number;
+  customerId?:number|string;
   customer: string;
   seller: string;
   store: string;
@@ -45,7 +45,7 @@ export type Order = {
 
 export type MetricKey =
   'gmv' | 'revenue' | 'orders' | 'customers' | 'sellers' | 'products' | 'pendingOrders' | 'refunds';
-export type Metric = { active?:number; value: number; previous: number; trend: number[] };
+export type Metric = { estimated?:number;active?:number; value: number; previous: number; trend: number[] };
 export type RevenuePoint = { date: string; gross: number; revenue: number; refunds: number };
 export type CustomerPoint = { date: string; newCustomers: number; returningCustomers: number };
 export type Breakdown = { name: string; value: number };

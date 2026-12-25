@@ -1,3 +1,4 @@
+import { orderNavigation } from '@/modules/admin/orders/navigation';
 import {customerNavigation} from '@/modules/admin/customers/navigation';
 import { matchPath } from 'react-router-dom';
 import {
@@ -64,7 +65,7 @@ export const adminNavigation: NavGroup[] = [
     label: 'Sales',
     icon: ClipboardList,
     items: [
-      { label: 'Orders', slug: 'orders', icon: ClipboardList },
+      { label: 'Orders', slug: 'orders', icon: ClipboardList, implemented: true, children: [...orderNavigation] },
       { label: 'Payments', slug: 'payments', icon: CreditCard },
       { label: 'Shipping', slug: 'shipping', icon: Truck },
       { label: 'Returns & Refunds', slug: 'returns', icon: RotateCcw },
@@ -203,6 +204,13 @@ const catalogSubpages = [
 ] as const;
 
 export function getAdminPage(pathname: string) {
+  if (pathname.startsWith('/admin/orders')) {
+    const [, , , slug, id] = pathname.split('/');
+    const parent = { path:'/admin/orders/overview', label:'Orders' };
+    const section = { path:'/admin/orders/'+slug, label:orderNavigation.find(item => item.slug === 'orders/'+slug)?.label ?? 'Overview' };
+    const subject = slug === 'list' ? 'order' : slug === 'seller-orders' ? 'seller order' : slug?.replace(/s$/, '') ?? 'order';
+    return {group:'Sales', parent, ...(id ? {section} : {}), label:!id ? section.label : id === 'create' ? 'Create '+subject : subject[0].toUpperCase()+subject.slice(1)+' details'};
+  }
   if (pathname.startsWith('/admin/customers')) {
  const parent={path:'/admin/customers/overview',label:'Customers'}
  const [, , ,slug,id,edit]=pathname.split('/')

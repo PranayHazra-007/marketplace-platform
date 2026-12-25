@@ -4,7 +4,7 @@ import { env } from '@/config/env';
 import {
   analytics, createDocument, createReservation, createStockCount, getInventorySnapshot,
   inventoryForSku, inventorySettings, listAlerts, listDocuments, listLocations, listStock,
-  movementDetail, movements, postDocument, reconcileStockCount, reportRows, reservationAction, updateDocument,
+  listReservations, movementDetail, movements, postDocument, reconcileStockCount, reportRows, reservationAction, updateDocument,
   reverseMovement, saveSettings, setAlertStatus, stockCounts, summary, updateSkuSettings,
   updateStockCount, valuation,
 } from '../data/inventory';
@@ -56,7 +56,7 @@ export const inventoryHandlers = [
   http.post(base + '/adjustments/:id/post', ({ params }) => respond(() => postDocument('adjustment', String(params.id)))),
   http.get(base + '/reservations', () => respond(() => getInventorySnapshot().reservations)),
   http.post(base + '/reservations', async ({ request }) => respond(() => body(request).then((value) => createReservation((value ?? {}) as Parameters<typeof createReservation>[0])))),
-  ...(['release', 'fulfill', 'cancel', 'expire'] as const).map((action) => http.post(base + '/reservations/:id/' + action, async ({ params, request }) => respond(() => body(request).then((value) => reservationAction(String(params.id), action, Number(value?.quantity) || undefined))))),
+  ...(['release', 'fulfill', 'cancel', 'expire'] as const).map((action) => http.post(base + '/reservations/:id/' + action, async ({ params, request }) => respond(() => body(request).then((value) => {const id=String(params.id);if(listReservations().some(r=>r.id===id&&r.referenceType==='Warehouse outbound'))throw Error('Manage this reservation through its warehouse outbound task.');return reservationAction(id,action,Number(value?.quantity)||undefined)})))),
   http.get(base + '/movements', ({ request }) => respond(() => movements({ search: new URL(request.url).searchParams.get('search') ?? '', type: new URL(request.url).searchParams.get('type') ?? 'all', location: new URL(request.url).searchParams.get('location') ?? 'all', page: Number(new URL(request.url).searchParams.get('page') ?? 1), pageSize: Number(new URL(request.url).searchParams.get('pageSize') ?? 20) }))),
   http.get(base + '/movements/:id', ({ params }) => respond(() => movementDetail(String(params.id)))),
   http.post(base + '/movements/:id/reverse', async ({ params, request }) => respond(() => body(request).then((value) => reverseMovement(String(params.id), String(value?.reason ?? ''))))),

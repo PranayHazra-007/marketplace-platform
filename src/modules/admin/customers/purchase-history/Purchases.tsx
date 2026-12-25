@@ -28,7 +28,7 @@ export default function Purchases() {
           product: 'options',
           seller: 'options',
         }}
-        actions={(r) => ({ 'Customer profile': 'list/' + r.customerId })}
+        actions={(r) => ({ 'Order details':'/admin/orders/list/'+r.values.Order,'Customer profile': 'list/' + r.customerId })}
       />
     </Page>
   );

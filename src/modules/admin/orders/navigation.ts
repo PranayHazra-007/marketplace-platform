@@ -1,0 +1,4 @@
+import {LayoutDashboard,ShoppingBag,Clock,Store,PackageCheck,Ban,TriangleAlert,ChartColumn,Settings} from 'lucide-react'
+export const orderNavigation=[
+{label:'Overview',slug:'orders/overview',icon:LayoutDashboard,implemented:true},{label:'All Orders',slug:'orders/list',icon:ShoppingBag,implemented:true},{label:'Pending Orders',slug:'orders/pending',icon:Clock,implemented:true},{label:'Seller Orders',slug:'orders/seller-orders',icon:Store,implemented:true},{label:'Order Fulfillment',slug:'orders/fulfillment',icon:PackageCheck,implemented:true},{label:'Cancellations',slug:'orders/cancellations',icon:Ban,implemented:true},{label:'Order Exceptions',slug:'orders/exceptions',icon:TriangleAlert,implemented:true},{label:'Order Reports',slug:'orders/reports',icon:ChartColumn,implemented:true},{label:'Order Settings',slug:'orders/settings',icon:Settings,implemented:true}
+] as const

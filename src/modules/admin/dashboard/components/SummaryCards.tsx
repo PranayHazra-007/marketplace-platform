@@ -43,7 +43,7 @@ export function SummaryCards({ request }: { request: DashboardRequest }) {
           <StatCard
             key={key}
             label={
-              metric.active === undefined
+              metric.estimated!==undefined?label+' · '+formatCurrency(metric.estimated)+' estimated commission':metric.active === undefined
                 ? label
                 : label + ' ? ' + formatNumber(metric.active) + ' active'
             }

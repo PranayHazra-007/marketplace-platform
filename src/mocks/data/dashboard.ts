@@ -1,5 +1,8 @@
 import { customerData } from './customers';
-import { createOrders } from './purchases';
+import {type OrderRecord} from './purchases'
+import {readOrders,orderVersion} from './order-store'
+import {progress,portion} from '@/modules/admin/orders/shared/domain'
+import {getInventorySnapshot} from '@/modules/admin/inventory/shared/services/repository'
 import {
   orderStatuses,
   paymentMethods,
@@ -32,13 +35,13 @@ const countBy = <T, K>(items: T[], key: (item: T) => K) => {
   return counts;
 };
 
-function makeDay(day: number) {
+function makeDay(day: number,orders:OrderRecord[]) {
   const date = dayKey(day);
-  const orders = createOrders(day, date);
+  
   const revenue: RevenuePoint = {
     date,
     gross: sum(orders, (o) => o.gross),
-    revenue: sum(orders, (o) => o.fee),
+    revenue: sum(orders, (o) => o.status==="Delivered"?o.fee:0),
     refunds: sum(orders, (o) => o.refund),
   };
   const newIds = new Set(orders.filter((o) => o.newCustomer).map((o) => o.customerId));
@@ -63,7 +66,13 @@ function makeDay(day: number) {
 function getDays(range: DateRange, historyStart: string) {
   const first = dayNumber(range.from < historyStart ? historyStart : range.from);
   const count = Math.max(0, dayNumber(range.to) - first + 1);
-  return Array.from({ length: count }, (_, index) => makeDay(first + index));
+  const grouped=new Map<string,OrderRecord[]>()
+for(const o of customerData().orders){
+if(o.date<range.from||o.date>range.to)continue
+if(!grouped.has(o.date))grouped.set(o.date,[])
+grouped.get(o.date)!.push(o)
+}
+return Array.from({length:count},(_,i)=>makeDay(first+i,grouped.get(dayKey(first+i))??[]))
 }
 
 function getTotals(days: ReturnType<typeof getDays>) {
@@ -99,7 +108,7 @@ export function getDashboardData(range: DateRange): DashboardSections | null {
     '/' +
     range.to +
     '/' +
-    productRepositoryRevision();
+    productRepositoryRevision()+orderVersion()+localStorage.getItem('commerce-admin-inventory-v1');
   if (cached?.key === key) return cached.data;
 
   const days = getDays(range, historyStart);
@@ -134,13 +143,15 @@ export function getDashboardData(range: DateRange): DashboardSections | null {
   const recent = allOrders.slice().reverse();
   const statusCounts = countBy(allOrders, (o) => o.status);
   const paymentCounts = countBy(allOrders, (o) => o.paymentMethod);
-  const stock = products.map((product, index) => {
-    const quantity =
-      index === 2
-        ? 0
-        : index === 0 || index === 4
-          ? 2 + (dayNumber(range.to) % 5)
-          : 24 + ((dayNumber(range.to) + index * 13) % 33);
+  if(!recent.length)return null
+summary.revenue.estimated=sum(allOrders,o=>o.fee)
+const ids=new Set(allOrders.filter(o=>o.managed).map(o=>o.id))
+const managed=readOrders().orders.filter(o=>ids.has(o.id))
+const splits=managed.flatMap(o=>o.items.map(i=>{const cancelled=progress(o,i).cancelled;return {id:o.id,store:i.store,category:i.category,name:i.name,quantity:i.quantity-cancelled,gross:(i.total-portion(i.total,cancelled,i.quantity))/100}}))
+const inventory=getInventorySnapshot()
+const available=(id:string)=>sum(inventory.records.filter(r=>r.skuId===id),r=>Math.max(0,r.onHand-r.reserved-r.unavailable))
+const stock = products.map((product) => {
+    const quantity=available('sku-'+product.sku.toLowerCase());
     const status: StockStatus =
       quantity === 0 ? 'Out of stock' : quantity <= product.threshold ? 'Low stock' : 'In stock';
     return {
@@ -153,7 +164,7 @@ export function getDashboardData(range: DateRange): DashboardSections | null {
   });
 
   const topProducts = products.map((product, index) => {
-    const related = allOrders.filter((o) => o.productIndex === index && o.gross > 0 && !o.refund);
+    const related = allOrders.filter((o) => !o.managed&&o.productIndex === index && o.gross > 0 && !o.refund).map(o=>({quantity:o.quantity,gross:o.gross})).concat(splits.filter(x=>x.name===product.name));
     return {
       name: product.name,
       category: categories[product.category],
@@ -164,10 +175,10 @@ export function getDashboardData(range: DateRange): DashboardSections | null {
     };
   });
   const topSellers: DashboardSections['top-sellers'] = sellers.map((seller, index) => {
-    const related = allOrders.filter((o) => o.productIndex === index && o.gross > 0);
+    const related = allOrders.filter(o=>!o.managed&&o.productIndex===index&&o.gross>0).map(o=>({id:o.id,gross:o.gross})).concat(splits.filter(x=>x.store===seller.store&&x.gross>0));
     return {
       ...seller,
-      orders: related.length,
+      orders:new Set(related.map(x=>x.id)).size,
       sales: sum(related, (o) => o.gross),
       status: index === 7 ? 'Under review' : 'Active',
     };
@@ -180,7 +191,7 @@ export function getDashboardData(range: DateRange): DashboardSections | null {
   const pendingPreview = pending
     .slice(0, 5)
     .map((o) => ({ id: o.id, title: o.id, detail: o.customer + ' · ' + o.store }));
-  const refundPreview = recent.filter((o) => o.status === 'Returned' && o.customerId % 3 === 0);
+  const refundPreview = recent.filter((o) => o.status === 'Returned' && Number(o.customerId) % 3 === 0);
   const actionOffset = Math.abs(dayNumber(range.to)) % 3;
   const samples = (subjects: string[], prefix: string, detail: string, count: number) =>
     subjects.slice(0, count).map((title, index) => ({ id: prefix + (index + 1), title, detail }));
@@ -189,11 +200,11 @@ export function getDashboardData(range: DateRange): DashboardSections | null {
     summary,
     revenue: days.map((day) => day.revenue),
     'order-status': orderStatuses.map((name) => ({ name, value: statusCounts.get(name) ?? 0 })),
-    'category-sales': categories
+    'category-sales': [...new Set([...categories,...splits.map(x=>x.category)])]
       .map((name, index) => ({
         name,
         value: sum(
-          allOrders.filter((o) => products[o.productIndex].category === index),
+          allOrders.filter((o) => !o.managed&&products[o.productIndex].category === index).map(o=>({gross:o.gross})).concat(splits.filter(x=>x.category===name)),
           (o) => o.gross,
         ),
       }))
@@ -223,20 +234,21 @@ export function getDashboardData(range: DateRange): DashboardSections | null {
     'inventory-alerts': catalogProducts
       .flatMap((product) =>
         product.skus
-          .filter((sku) => (sku.stockQuantity ?? 0) <= sku.lowStockThreshold)
+          .filter((sku) => available(sku.id) <= sku.lowStockThreshold)
           .map((sku) => ({
             name: product.name,
             sku: sku.code,
-            stock: sku.stockQuantity ?? 0,
+            stock: available(sku.id),
             threshold: sku.lowStockThreshold,
             status:
-              (sku.stockQuantity ?? 0) === 0 ? ('Out of stock' as const) : ('Low stock' as const),
+              available(sku.id) === 0 ? ('Out of stock' as const) : ('Low stock' as const),
           })),
       )
       .sort((a, b) => a.stock - b.stock)
       .slice(0, 12),
     'recent-activities': [
-      ...db.state.events
+      ...managed.slice().reverse().flatMap(o=>o.events.map(e=>({id:e.id,kind:'order',title:e.type,description:o.id,date:todayKey(new Date(e.date))}))).filter(e=>e.date>=range.from&&e.date<=range.to).slice(0,4),
+...db.state.events
         .filter((e) => e.date.slice(0, 10) >= range.from && e.date.slice(0, 10) <= range.to)
         .slice(0, 3)
         .map((e) => ({

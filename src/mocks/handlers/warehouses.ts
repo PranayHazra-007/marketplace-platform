@@ -1,3 +1,4 @@
+import {linkedOutbound} from '../data/order-actions';
 import { delay, http, HttpResponse, type JsonBodyType } from 'msw';
 import { z } from 'zod';
 import { env } from '@/config/env';
@@ -63,8 +64,8 @@ export const warehouseHandlers = [
   http.get(base + '/warehouse-outbound/:id', ({ params }) => respond(() => repo.outboundDetail(String(params.id)))),
   http.post(base + '/warehouse-outbound', async ({ request }) => respond(() => body(request).then((value) => repo.createOutbound((value ?? {}) as Parameters<typeof repo.createOutbound>[0])))),
   http.post(base + '/warehouse-outbound/:id/allocate', ({ params }) => respond(() => repo.allocateOutbound(String(params.id)))),
-  http.post(base + '/warehouse-outbound/:id/pick', async ({ params, request }) => respond(() => body(request).then((value) => repo.processOutbound(String(params.id), 'pick', (value?.quantities ?? []) as Parameters<typeof repo.processOutbound>[2])))),
-  http.post(base + '/warehouse-outbound/:id/pack', async ({ params, request }) => respond(() => body(request).then((value) => repo.processOutbound(String(params.id), 'pack', (value?.quantities ?? []) as Parameters<typeof repo.processOutbound>[2])))),
-  http.post(base + '/warehouse-outbound/:id/dispatch', ({ params }) => respond(() => repo.dispatchOutbound(String(params.id)))),
-  http.post(base + '/warehouse-outbound/:id/cancel', ({ params }) => respond(() => repo.cancelOutbound(String(params.id)))),
+  http.post(base + '/warehouse-outbound/:id/pick', async ({ params, request }) => respond(() => body(request).then((value) => linkedOutbound(String(params.id), 'pick', (value?.quantities ?? []) as Parameters<typeof repo.processOutbound>[2])))),
+  http.post(base + '/warehouse-outbound/:id/pack', async ({ params, request }) => respond(() => body(request).then((value) => linkedOutbound(String(params.id), 'pack', (value?.quantities ?? []) as Parameters<typeof repo.processOutbound>[2])))),
+  http.post(base + '/warehouse-outbound/:id/dispatch', ({ params }) => respond(() => linkedOutbound(String(params.id),'dispatch'))),
+  http.post(base + '/warehouse-outbound/:id/cancel', ({ params }) => respond(() => linkedOutbound(String(params.id),'cancel'))),
 ];

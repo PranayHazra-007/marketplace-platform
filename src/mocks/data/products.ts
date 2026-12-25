@@ -1,3 +1,4 @@
+import {hasOrderReferences} from './order-store'
 import { readCategories } from './categories';
 import { seedBrandRecords } from './brands';
 import { readBrandSnapshot } from './brand-storage';
@@ -458,6 +459,7 @@ function inventoryQuantitiesBySku() {
   return result;
 }
 function hasInventoryDependencies(skuIds: string[]) {
+  if(hasOrderReferences(skuIds))return true;
   try {
     const raw = localStorage.getItem('commerce-admin-inventory-v1');
     if (!raw) return false;
@@ -738,7 +740,7 @@ export function saveProduct(input: ProductInput, id?: string) {
     );
     if (removedWithStock.length)
       throw new ProductRuleError(
-        'A SKU with stock cannot be removed. Deactivate it or move stock through Inventory.',
+        'A SKU with stock or order history cannot be removed. Deactivate it or move stock through Inventory.',
         409,
         'skus',
       );
@@ -862,7 +864,7 @@ export function actOnProduct(id: string, action: ProductAction, reason = '') {
       )
     )
       throw new ProductRuleError(
-        'Products with stock cannot be deleted. Archive the product and manage stock through Inventory.',
+        'Products with stock or order history cannot be deleted. Archive the product and manage stock through Inventory.',
         409,
       );
     state.products = state.products.filter((item) => item.id !== id);
@@ -927,7 +929,7 @@ export function bulkAction(ids: string[], action: ProductAction, reason = '') {
         ))
     )
       throw new ProductRuleError(
-        'Bulk delete includes a published or stocked product. Archive it or manage stock first.',
+        'Bulk delete includes a published, stocked or ordered product. Archive it or manage stock first.',
         409,
       );
     if ((action === 'reject' || action === 'request-changes') && !reason.trim())

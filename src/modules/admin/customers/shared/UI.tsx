@@ -1,3 +1,4 @@
+import {useQuery,keepPreviousData} from '@tanstack/react-query'
 import { encodeCsv } from './csv';
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -13,8 +14,8 @@ import { LoadingSkeleton, ErrorState, EmptyState } from '@/components/feedback/S
 import { ProductImage } from '@/modules/admin/products/components/ProductImage';
 import '@/modules/admin/products/products.css';
 import '../customers.css';
-import { request, useRows } from './service';
-import type { Cell, Row, Query, Filters, Dataset } from './contracts';
+import { request } from './service';
+import type { Cell, Row, Query, Filters, Dataset,Result } from './contracts';
 import { label, root, type Segment } from './domain';
 export function Page({
   title,
@@ -140,7 +141,7 @@ export function Menu({ actions }: { actions: Actions }) {
             v &&
             (typeof v === 'string' ? (
               <MenuItem key={k} asChild>
-                <Link to={root + v}>{k}</Link>
+                <Link to={v.startsWith('/')?v:root + v}>{k}</Link>
               </MenuItem>
             ) : (
               <MenuItem key={k} onSelect={() => v()}>
@@ -266,22 +267,24 @@ export type FilterSpec = Record<
   string,
   string | readonly (string | { id: string; name: string })[]
 >;
-async function download(query: Query) {
+async function download(query: Query, source?:TableSource) {
   try {
-    const { rows } = await request({ ...query, filters: { ...query.filters, export: '1' } });
+    const filters={...query.filters, export:'1'};const {rows}=await (source?source.load(filters):request({...query,filters}));
     if (!rows.length) return toast.error('No matching rows');
     const csv = encodeCsv(rows);
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8' }));
     link.download =
-      'customers-' + (query.filters.report || query.resource.replaceAll('/', '-')) + '.csv';
+      (source?'orders-':'customers-') + (query.filters.report||source?.key || query.resource.replaceAll('/', '-')) + '.csv';
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   } catch (e) {
     toast.error(String(e));
   }
 }
+type TableSource={key:string;load:(filters:Filters)=>Promise<Result>}
 export function Table({
+  source,
   resource,
   initial = {},
   filters = {},
@@ -294,7 +297,7 @@ export function Table({
   search = true,
   columns = false,
 }: {
-  resource: Dataset;
+  source?:TableSource; resource: Dataset;
   initial?: Filters;
   filters?: FilterSpec;
   fixed?: Filters;
@@ -311,7 +314,7 @@ export function Table({
     [ids, pick] = useState<string[]>([]),
     [view, show] = useState<Row>();
   const query = { resource, filters: { ...f, ...fixed }, preview },
-    q = useRows(query),
+    q=useQuery({queryKey:source?['admin','orders',source.key,query.filters]:['admin','customers',query],queryFn:()=>source?source.load(query.filters):request(query),placeholderData:keepPreviousData}),
     data = q.data,
     nav = useNavigate();
   const page = Number(f.page || 1);
@@ -324,7 +327,7 @@ export function Table({
     sort = f.sort || (keys.includes('Registered') ? 'Registered' : 'Date');
   const clear = () => pick([]);
   function open(r: Row) {
-    if (to) nav(root + to(r));
+    if (to) nav((source?'/admin/orders/':root)+to(r));
     else show(r);
   }
   return (
@@ -338,7 +341,7 @@ export function Table({
               <input
                 type="search"
                 placeholder={
-                  resource === 'customers'
+                  source?'Order, customer, product or SKU':resource === 'customers'
                     ? 'Name, code, email or phone'
                     : resource === 'customers/purchase-history'
                       ? 'Order reference'
@@ -352,14 +355,14 @@ export function Table({
           <Button variant="outline" size="icon" aria-label="Refresh" onClick={() => q.refetch()}>
             <RefreshCw />
           </Button>
-          <Button variant="outline" onClick={() => download(query)}>
+          <Button variant="outline" onClick={() => download(query,source)}>
             <Download /> Export CSV
           </Button>
           {Object.keys(f).length > 0 && (
             <Button
               variant="ghost"
               onClick={() => {
-                set(initial);
+                set(source?{}:initial);
                 clear();
               }}
             >
@@ -375,9 +378,9 @@ export function Table({
                 typeof v === 'string' && v !== 'options' ? (
                   <label key={k}>
                     {k === 'min'
-                      ? 'Minimum spending (INR)'
+                      ? source?'Minimum value (INR)':'Minimum spending (INR)'
                       : k === 'max'
-                        ? 'Maximum spending (INR)'
+                        ? source?'Maximum value (INR)':'Maximum spending (INR)'
                         : k === 'orders'
                           ? 'Exact order count'
                           : label(k)}
@@ -411,7 +414,7 @@ export function Table({
                   <input
                     type="checkbox"
                     checked={!hidden.includes(k)}
-                    disabled={k === 'Customer'}
+                    disabled={source?k===keys[0]:k === 'Customer'}
                     onChange={() =>
                       hide(hidden.includes(k) ? hidden.filter((x) => x !== k) : [...hidden, k])
                     }
@@ -427,7 +430,7 @@ export function Table({
             {ids.length} selected {bulk(ids, clear)}
             <Button
               variant="outline"
-              onClick={() => download({ resource, filters: { selected: ids.join(',') } })}
+              onClick={() => download({ resource, filters: { selected: ids.join(',') } },source)}
             >
               Export selected
             </Button>
@@ -519,7 +522,7 @@ export function Table({
                             <td key={k}>
                               <div className="cu-cell">
                                 {((k === 'Product' && r.index !== undefined) ||
-                                  (k === 'Customer' && resource === 'customers')) && (
+                                  (k === 'Customer' && (resource === 'customers'||source))) && (
                                   <Photo row={r} />
                                 )}{' '}
                                 {i === 0 ? (
@@ -531,7 +534,7 @@ export function Table({
                                     'Email check',
                                     'Phone check',
                                     'Payment',
-                                    'Wallet',
+                                    'Wallet','Fulfillment','Order status',
                                   ].includes(k) ? (
                                   <StatusBadge status={String(v)} />
                                 ) : (

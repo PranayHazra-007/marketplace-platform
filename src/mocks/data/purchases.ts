@@ -7,7 +7,8 @@ import {
 import { products, sellers, firstNames, lastNames, cities } from './catalog';
 export type OrderRecord = Order & {
   productIndex: number;
-  customerId: number;
+  customerId: number|string;
+  managed?:boolean;
   newCustomer: boolean;
   gross: number;
   fee: number;

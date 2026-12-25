@@ -30,6 +30,7 @@ export type Cell = string | number | null;
 export type Row = {
   id: string;
   customerId?: string;
+  context?:Record<string,string>;
   image?: string;
   index?: number;
   status?: Customer['status'];

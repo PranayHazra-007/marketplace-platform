@@ -1,4 +1,5 @@
-﻿import { dayKey, dayNumber, shiftDay, todayKey } from '@/modules/admin/dashboard/utils/dates';
+import {asPurchase,orderVersion,readOrders} from './order-store';
+import { dayKey, dayNumber, shiftDay, todayKey } from '@/modules/admin/dashboard/utils/dates';
 import {
   daysAgo,
   emptyAddress,
@@ -249,7 +250,7 @@ export function purchaseStats(rows: OrderRecord[], unknown = false): Stats {
     returnRate: rows.length ? (100 * returned) / rows.length : null,
   };
 }
-function history(start: string) {
+function legacyHistory(start:string) {
   const orders: OrderRecord[] = [],
     byId = new Map<string, OrderRecord[]>(),
     base = new Map<string, Customer>();
@@ -265,6 +266,20 @@ function history(start: string) {
       base.get(id)!.lastActivity = o.date;
     }
   }
+return {orders,byId,base}
+}
+let original:ReturnType<typeof legacyHistory>|undefined,legacyKey=''
+function history(start:string){
+if(!original||legacyKey!==start+todayKey()){original=legacyHistory(start);legacyKey=start+todayKey()}
+const {base}=original,orders=original.orders.slice(),byId=new Map(original.byId)
+for(const order of readOrders().orders){
+    const row=asPurchase(order),id=String(row.customerId)
+    orders.push(row)
+    byId.set(id,(byId.get(id)??[]).slice())
+    byId.get(id)!.push(row)
+  }
+  orders.sort((a,b)=>a.date.localeCompare(b.date))
+  
   return { orders, byId, base };
 }
 let records: ReturnType<typeof history>,
@@ -272,14 +287,15 @@ let records: ReturnType<typeof history>,
 function project(state: State) {
   const now = todayKey();
   const previous = snapshot;
+  const revisionKey=state.start+now+orderVersion();
   const reusable =
     previous &&
-    windowKey === state.start + now &&
+    windowKey === revisionKey &&
     JSON.stringify([state.tiers, state.settings, state.segments]) ===
       JSON.stringify([previous.state.tiers, previous.state.settings, previous.state.segments]);
-  if (windowKey !== state.start + now) {
+  if (windowKey !== revisionKey) {
     records = history(state.start);
-    windowKey = state.start + now;
+    windowKey = revisionKey;
   }
   const customers = new Map(records.base);
   for (const c of Object.values(state.customers)) customers.set(c.id, c);
@@ -360,10 +376,10 @@ let snapshot: ReturnType<typeof project> | undefined,
   revision = '';
 export function customerData() {
   const raw = localStorage.getItem(key),
-    version = todayKey() + raw;
+    version = todayKey() + raw+orderVersion();
   if (!snapshot || version !== revision) {
     snapshot = project(readCustomers());
-    revision = todayKey() + localStorage.getItem(key);
+    revision = todayKey() + localStorage.getItem(key)+orderVersion();
   }
   return snapshot;
 }

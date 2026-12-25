@@ -1,4 +1,5 @@
-﻿import { todayKey, dayNumber } from '@/modules/admin/dashboard/utils/dates';
+import {readOrders} from './order-store'
+import { todayKey, dayNumber } from '@/modules/admin/dashboard/utils/dates';
 import {
   matches,
   money,
@@ -114,9 +115,10 @@ export function queryCustomers({ resource, filters: f, preview }: Query): Result
   }
   if (f.from && f.to && f.from > f.to) throw Error('Start date must be before the end date.');
   if (f.min && f.max && +f.min > +f.max) throw Error('Minimum spending exceeds maximum.');
+  const addressed=f.checkout?new Set(s.addresses.filter(a=>a.active).map(a=>a.customerId)):null;
   const persons = all.filter(
     (p) =>
-      accepts(p) &&
+      (!addressed||addressed.has(p.id)) && accepts(p) &&
       (!q ||
         resource !== 'customers' ||
         [p.name, p.code, p.email, p.phone].some((x) => x.toLowerCase().includes(q))),
@@ -339,7 +341,9 @@ export function queryCustomers({ resource, filters: f, preview }: Query): Result
         First: stats.firstPurchase || null,
         Last: stats.lastPurchase || null,
       };
+      const managed=new Map(readOrders().orders.map(o=>[o.id,o]))
       rows = filtered.map((o) => {
+        const actual=managed.get(o.id),line=actual?.items[0]
         const { p, sku } = links[o.productIndex];
         return {
           id: o.id,
@@ -350,7 +354,7 @@ export function queryCustomers({ resource, filters: f, preview }: Query): Result
             Customer: o.customer,
             Date: o.date,
             Product: o.product,
-            SKU: products[o.productIndex].sku,
+            SKU: actual?.items.map(i=>i.sku).join(', ')??products[o.productIndex].sku,
             Seller: o.store,
             Quantity: o.quantity,
             'Amount ₹': o.total,
@@ -360,11 +364,11 @@ export function queryCustomers({ resource, filters: f, preview }: Query): Result
           details: {
             City: o.city,
             Method: o.paymentMethod,
-            'Product ID': p?.id ?? null,
-            'Current name': p?.name ?? null,
-            'SKU ID': sku?.id ?? null,
-            Variant: (sku && Object.values(sku.combination).join(', ')) || 'Standard',
-            'Seller ID': sellers.find((x) => x.store === o.store)?.id ?? null,
+            'Product ID': line?.productId??p?.id ?? null,
+            'Current name':line?.name??p?.name ?? null,
+            'SKU ID':line?.skuId??sku?.id ?? null,
+            Variant: line?.variant||(sku && Object.values(sku.combination).join(', ')) || 'Standard',
+            'Seller ID':line?.sellerId??sellers.find((x) => x.store === o.store)?.id ?? null,
             'Order seller': o.seller,
           },
         };
