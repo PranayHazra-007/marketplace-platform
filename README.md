@@ -161,6 +161,16 @@ The development API uses `/api/admin/brands` for list and create, `/summary` for
 
 Brand records and uploaded media are stored together in IndexedDB in the current browser. The preferred table or grid view is saved with the other admin preferences. A brand stores category IDs from Category Management. Deleted category references disappear from the brand's available associations. Product and seller counts come from linked catalog fixtures, and deactivation preserves those links. Only active, featured brands are eligible for featured storefront placement.
 
+## Attributes and variants
+
+Open **Attributes & Variants** under Catalog. The module includes attribute definitions and values, groups, category mappings, a dynamic product form preview, and simulated variant configuration. All module routes are protected by the existing Super Admin guard.
+
+Category mappings resolve against the current shared category path from root to leaf. Each attribute appears once. Individual child flags override inherited flags, explicit exclusions remove inherited attributes, and descendants can narrow allowed active values. An explicit assignment in a deeper descendant can restore an excluded field. Group and field order apply to the product form preview.
+
+The mock data persists in this browser. Catalog fixtures have no product attribute links, so usage counts are zero. The shared product reference contract supports dependency checks when links are added. Variant combination limits are configurable from 1 to 500. Generated SKUs, barcodes, prices, stock, images, and exclusions are temporary preview values.
+
+For future Product Management, import the service and query options for effective category attributes, the dynamic field component, the field validator, and the Cartesian combination utility from the attribute module. Keep product values keyed by stable attribute and value IDs.
+
 ## Scope and roadmap
 
 Phase 1 covers the frontend foundation, the Super Admin demo, shared admin navigation and controls, and dashboard reporting and previews. Future phases will implement admin business modules individually, then the seller, delivery, and customer interfaces. Backend integration and production authentication follow the frontend work.

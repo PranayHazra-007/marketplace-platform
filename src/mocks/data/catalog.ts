@@ -31,6 +31,13 @@ export const products = [
   { name: 'Flow Insulated Bottle', price: 1299, category: 4, sku: 'SP-5095', threshold: 12 },
 ];
 
+// Existing dashboard fixtures have no attribute assignments. Future mock product records can provide these references.
+export const productAttributeReferences: {
+  sku: string;
+  attributeId: string;
+  valueIds: string[];
+}[] = [];
+
 export const cities = [
   'Mumbai',
   'Bengaluru',

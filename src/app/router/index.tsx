@@ -33,6 +33,40 @@ const BrandEditorPage = lazy(() =>
 const BrandDetailsPage = lazy(() =>
   import('@/modules/admin/brands').then(({ BrandDetailsPage }) => ({ default: BrandDetailsPage })),
 );
+const AttributesPage = lazy(() =>
+  import('@/modules/admin/attributes').then(({ AttributesPage }) => ({ default: AttributesPage })),
+);
+const AttributeEditorPage = lazy(() =>
+  import('@/modules/admin/attributes').then(({ AttributeEditorPage }) => ({
+    default: AttributeEditorPage,
+  })),
+);
+const AttributeDetailsPage = lazy(() =>
+  import('@/modules/admin/attributes').then(({ AttributeDetailsPage }) => ({
+    default: AttributeDetailsPage,
+  })),
+);
+const GroupsPage = lazy(() =>
+  import('@/modules/admin/attributes').then(({ GroupsPage }) => ({ default: GroupsPage })),
+);
+const GroupEditorPage = lazy(() =>
+  import('@/modules/admin/attributes').then(({ GroupEditorPage }) => ({
+    default: GroupEditorPage,
+  })),
+);
+const ValuesPage = lazy(() =>
+  import('@/modules/admin/attributes').then(({ ValuesPage }) => ({ default: ValuesPage })),
+);
+const CategoryMappingPage = lazy(() =>
+  import('@/modules/admin/attributes').then(({ CategoryMappingPage }) => ({
+    default: CategoryMappingPage,
+  })),
+);
+const VariantConfigurationPage = lazy(() =>
+  import('@/modules/admin/attributes').then(({ VariantConfigurationPage }) => ({
+    default: VariantConfigurationPage,
+  })),
+);
 const ComingSoon = lazy(() => import('@/components/common/ComingSoon'));
 const RouteMessage = lazy(() => import('@/routes/RouteMessage'));
 
@@ -85,6 +119,22 @@ export const router = createBrowserRouter([
               { path: 'create', element: <BrandEditorPage /> },
               { path: ':id', element: <BrandDetailsPage /> },
               { path: ':id/edit', element: <BrandEditorPage /> },
+            ],
+          },
+          {
+            path: 'attributes',
+            children: [
+              { index: true, element: <AttributesPage /> },
+              { path: 'create', element: <AttributeEditorPage /> },
+              { path: 'groups', element: <GroupsPage /> },
+              { path: 'groups/create', element: <GroupEditorPage /> },
+              { path: 'groups/:id/edit', element: <GroupEditorPage /> },
+              { path: 'category-mapping', element: <CategoryMappingPage /> },
+              { path: 'category-mapping/:categoryId', element: <CategoryMappingPage /> },
+              { path: 'variant-configuration', element: <VariantConfigurationPage /> },
+              { path: ':id/values', element: <ValuesPage /> },
+              { path: ':id/edit', element: <AttributeEditorPage /> },
+              { path: ':id', element: <AttributeDetailsPage /> },
             ],
           },
           ...adminPages

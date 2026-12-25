@@ -46,7 +46,12 @@ export const adminNavigation: NavGroup[] = [
       { label: 'Products', slug: 'products', icon: Package },
       { label: 'Categories', slug: 'categories', icon: ListTree, implemented: true },
       { label: 'Brands', slug: 'brands', icon: Tag, implemented: true },
-      { label: 'Attributes & Variants', slug: 'attributes', icon: SlidersHorizontal },
+      {
+        label: 'Attributes & Variants',
+        slug: 'attributes',
+        icon: SlidersHorizontal,
+        implemented: true,
+      },
       { label: 'Inventory', slug: 'inventory', icon: Archive },
       { label: 'Warehouses', slug: 'warehouses', icon: Warehouse },
     ],
@@ -119,6 +124,36 @@ export const adminPages = [
 ];
 
 const catalogSubpages = [
+  ['/admin/attributes/create', 'Create attribute', 'Attributes & Variants', '/admin/attributes'],
+  ['/admin/attributes/groups', 'Attribute groups', 'Attributes & Variants', '/admin/attributes'],
+  ['/admin/attributes/groups/create', 'Create group', 'Attributes & Variants', '/admin/attributes'],
+  ['/admin/attributes/groups/:id/edit', 'Edit group', 'Attributes & Variants', '/admin/attributes'],
+  [
+    '/admin/attributes/category-mapping',
+    'Category mapping',
+    'Attributes & Variants',
+    '/admin/attributes',
+  ],
+  [
+    '/admin/attributes/category-mapping/:categoryId',
+    'Category mapping',
+    'Attributes & Variants',
+    '/admin/attributes',
+  ],
+  [
+    '/admin/attributes/variant-configuration',
+    'Variant configuration',
+    'Attributes & Variants',
+    '/admin/attributes',
+  ],
+  [
+    '/admin/attributes/:id/values',
+    'Attribute values',
+    'Attributes & Variants',
+    '/admin/attributes',
+  ],
+  ['/admin/attributes/:id/edit', 'Edit attribute', 'Attributes & Variants', '/admin/attributes'],
+  ['/admin/attributes/:id', 'Attribute details', 'Attributes & Variants', '/admin/attributes'],
   ['/admin/categories/create', 'Create category', 'Categories', '/admin/categories'],
   ['/admin/categories/:id/edit', 'Edit category', 'Categories', '/admin/categories'],
   ['/admin/categories/:id', 'Category details', 'Categories', '/admin/categories'],
