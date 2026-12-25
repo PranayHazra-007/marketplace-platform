@@ -24,6 +24,15 @@ const CategoryDetailsPage = lazy(() =>
     default: CategoryDetailsPage,
   })),
 );
+const BrandsPage = lazy(() =>
+  import('@/modules/admin/brands').then(({ BrandsPage }) => ({ default: BrandsPage })),
+);
+const BrandEditorPage = lazy(() =>
+  import('@/modules/admin/brands').then(({ BrandEditorPage }) => ({ default: BrandEditorPage })),
+);
+const BrandDetailsPage = lazy(() =>
+  import('@/modules/admin/brands').then(({ BrandDetailsPage }) => ({ default: BrandDetailsPage })),
+);
 const ComingSoon = lazy(() => import('@/components/common/ComingSoon'));
 const RouteMessage = lazy(() => import('@/routes/RouteMessage'));
 
@@ -67,6 +76,15 @@ export const router = createBrowserRouter([
               { path: 'create', element: <CategoryEditorPage /> },
               { path: ':id', element: <CategoryDetailsPage /> },
               { path: ':id/edit', element: <CategoryEditorPage /> },
+            ],
+          },
+          {
+            path: 'brands',
+            children: [
+              { index: true, element: <BrandsPage /> },
+              { path: 'create', element: <BrandEditorPage /> },
+              { path: ':id', element: <BrandDetailsPage /> },
+              { path: ':id/edit', element: <BrandEditorPage /> },
             ],
           },
           ...adminPages

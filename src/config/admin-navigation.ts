@@ -45,7 +45,7 @@ export const adminNavigation: NavGroup[] = [
     items: [
       { label: 'Products', slug: 'products', icon: Package },
       { label: 'Categories', slug: 'categories', icon: ListTree, implemented: true },
-      { label: 'Brands', slug: 'brands', icon: Tag },
+      { label: 'Brands', slug: 'brands', icon: Tag, implemented: true },
       { label: 'Attributes & Variants', slug: 'attributes', icon: SlidersHorizontal },
       { label: 'Inventory', slug: 'inventory', icon: Archive },
       { label: 'Warehouses', slug: 'warehouses', icon: Warehouse },
@@ -118,20 +118,21 @@ export const adminPages = [
   adminProfilePage,
 ];
 
-const categorySubpages = [
-  ['/admin/categories/create', 'Create category'],
-  ['/admin/categories/:id/edit', 'Edit category'],
-  ['/admin/categories/:id', 'Category details'],
+const catalogSubpages = [
+  ['/admin/categories/create', 'Create category', 'Categories', '/admin/categories'],
+  ['/admin/categories/:id/edit', 'Edit category', 'Categories', '/admin/categories'],
+  ['/admin/categories/:id', 'Category details', 'Categories', '/admin/categories'],
+  ['/admin/brands/create', 'Add brand', 'Brands', '/admin/brands'],
+  ['/admin/brands/:id/edit', 'Edit brand', 'Brands', '/admin/brands'],
+  ['/admin/brands/:id', 'Brand details', 'Brands', '/admin/brands'],
 ] as const;
 
 export function getAdminPage(pathname: string) {
   const page = adminPages.find((entry) => entry.path === pathname);
   if (page) return { group: page.group, label: page.label };
-  const categoryPage = categorySubpages.find(([pattern]) => matchPath(pattern, pathname));
-  if (categoryPage)
-    return {
-      group: 'Catalog',
-      label: categoryPage[1],
-      parent: { path: '/admin/categories', label: 'Categories' },
-    };
+  const subpage = catalogSubpages.find(([pattern]) => matchPath(pattern, pathname));
+  if (subpage) {
+    const [, label, parentLabel, parentPath] = subpage;
+    return { group: 'Catalog', label, parent: { path: parentPath, label: parentLabel } };
+  }
 }

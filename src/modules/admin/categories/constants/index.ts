@@ -23,8 +23,7 @@ export const categorySorts = [
   'updatedAt',
 ] as const;
 export const categoryPageSizes = [5, 10, 25] as const;
-export const categoryImageMaxBytes = 5 * 1024 * 1024;
-export const categoryImageTypes = ['image/jpeg', 'image/png', 'image/webp'];
+export { imageUploadTypes as categoryImageTypes } from '@/lib/image-upload';
 
 export const iconLabels: Record<(typeof categoryIcons)[number], string> = {
   folder: 'Folder',

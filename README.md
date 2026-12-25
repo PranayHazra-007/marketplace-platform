@@ -153,6 +153,14 @@ The development API uses `/api/admin/categories` for list and create, `/summary`
 
 Set `VITE_CATEGORY_MAX_DEPTH` in the local environment to configure the hierarchy limit. It defaults to four levels, counting roots as level one. Product counts use direct assignments from the existing catalog fixtures. An inactive ancestor hides a branch from effective storefront visibility. Deletion fails for categories with assigned products or direct children, and bulk deletion is atomic. Category records and uploaded images persist in the current browser through MSW.
 
+## Brand Management
+
+Open **Brands** under Catalog. The protected routes are `/admin/brands`, `/admin/brands/create`, `/admin/brands/:id`, and `/admin/brands/:id/edit`.
+
+The development API uses `/api/admin/brands` for list and create, `/summary` for directory statistics, and `/:id` for details, edit, and delete. Change visibility at `/:id/status`, featured placement at `/:id/featured`, and multiple records at `/bulk-actions`.
+
+Brand records and uploaded media are stored together in IndexedDB in the current browser. The preferred table or grid view is saved with the other admin preferences. A brand stores category IDs from Category Management. Deleted category references disappear from the brand's available associations. Product and seller counts come from linked catalog fixtures, and deactivation preserves those links. Only active, featured brands are eligible for featured storefront placement.
+
 ## Scope and roadmap
 
 Phase 1 covers the frontend foundation, the Super Admin demo, shared admin navigation and controls, and dashboard reporting and previews. Future phases will implement admin business modules individually, then the seller, delivery, and customer interfaces. Backend integration and production authentication follow the frontend work.

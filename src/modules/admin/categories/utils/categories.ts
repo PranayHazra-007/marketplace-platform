@@ -1,12 +1,6 @@
 import type { Category, CategoryFilters, CategoryInput } from '../types';
 
-export const makeSlug = (value: string) =>
-  value
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
+export { makeSlug } from '@/lib/slug';
 
 export const initialCategory: CategoryInput = {
   name: '',
