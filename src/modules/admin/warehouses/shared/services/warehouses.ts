@@ -1,0 +1,50 @@
+import { apiRequest } from '@/services/api/client';
+import type { InventoryFilters } from '@/modules/admin/inventory/shared/types';
+import type { StorageLocation, StorageLocationTree, StorageLocationView, Warehouse, WarehouseFilters, WarehouseInbound, WarehouseListItem, WarehouseOutbound, WarehousePage, WarehouseSettings, WarehouseStaff, WarehouseSummary, WarehouseTransfer } from '../types';
+
+const base = '/admin/warehouses';
+const json = (method: string, body: unknown) => ({ method, body: JSON.stringify(body) });
+const params = (values: object) => '?' + new URLSearchParams(Object.entries(values).map(([key, value]) => [key, String(value ?? '')]));
+export const warehouseService = {
+  summary: (signal?: AbortSignal) => apiRequest<WarehouseSummary>(base + '/summary', { signal }),
+  analytics: (signal?: AbortSignal) => apiRequest<{ warehouseStock: { name: string; onHand: number; utilization: number | null; valuationMinor: number }[]; sellers: { name: string; units: number }[]; daily: { date: string; inbound: number; outbound: number }[]; transferStatuses: { name: string; count: number }[] }>(base + '/analytics', { signal }),
+  list: (filters: WarehouseFilters, signal?: AbortSignal) => apiRequest<WarehousePage>(base + params(filters), { signal }),
+  detail: (id: string, signal?: AbortSignal) => apiRequest<WarehouseListItem>(base + '/' + encodeURIComponent(id), { signal }),
+  save: (input: Partial<Warehouse>, id?: string) => apiRequest<Warehouse>(id ? base + '/' + encodeURIComponent(id) : base, json(id ? 'PATCH' : 'POST', input)),
+  status: (id: string, active: boolean) => apiRequest<Warehouse>(base + '/' + encodeURIComponent(id) + '/status', json('PATCH', { active })),
+  setDefault: (id: string) => apiRequest<Warehouse>(base + '/' + encodeURIComponent(id) + '/default', { method: 'POST' }),
+  locations: (filters: { search?: string; warehouseId?: string; type?: string; occupancy?: string; status?: string }, signal?: AbortSignal) => apiRequest<StorageLocationView[]>('/admin/warehouse-locations' + params(filters), { signal }),
+  locationTree: (warehouseId?: string, signal?: AbortSignal) => apiRequest<StorageLocationTree[]>('/admin/warehouse-locations/tree' + params({ warehouseId }), { signal }),
+  saveLocation: (input: Partial<StorageLocation>, id?: string) => apiRequest<StorageLocation>(id ? '/admin/warehouse-locations/' + encodeURIComponent(id) : '/admin/warehouse-locations', json(id ? 'PATCH' : 'POST', input)),
+  deleteLocation: (id: string) => apiRequest<boolean>('/admin/warehouse-locations/' + encodeURIComponent(id), { method: 'DELETE' }),
+  stock: (filters: Partial<InventoryFilters> & { warehouseId?: string; locationId?: string }, signal?: AbortSignal) => apiRequest<Awaited<ReturnType<typeof import('./repository').warehouseStock>>>('/admin/warehouses/stock' + params(filters), { signal }),
+  transfers: (filters: { search?: string; status?: string; warehouseId?: string; page?: number; pageSize?: number }, signal?: AbortSignal) => apiRequest<{ items: WarehouseTransfer[]; total: number; page: number; pageSize: number }>('/admin/warehouse-transfers' + params(filters), { signal }),
+  transfer: (id: string, signal?: AbortSignal) => apiRequest<WarehouseTransfer>('/admin/warehouse-transfers/' + encodeURIComponent(id), { signal }),
+  createTransfer: (input: Parameters<typeof import('./repository').createTransfer>[0]) => apiRequest<WarehouseTransfer>('/admin/warehouse-transfers', json('POST', input)),
+  submitTransfer: (id: string) => apiRequest<WarehouseTransfer>('/admin/warehouse-transfers/' + encodeURIComponent(id) + '/submit', { method: 'POST' }),
+  approveTransfer: (id: string) => apiRequest<WarehouseTransfer>('/admin/warehouse-transfers/' + encodeURIComponent(id) + '/approve', { method: 'POST' }),
+  rejectTransfer: (id: string, reason: string) => apiRequest<WarehouseTransfer>('/admin/warehouse-transfers/' + encodeURIComponent(id) + '/reject', json('POST', { reason })),
+  dispatchTransfer: (id: string, quantities: { skuId: string; quantity: number }[]) => apiRequest<WarehouseTransfer>('/admin/warehouse-transfers/' + encodeURIComponent(id) + '/dispatch', json('POST', { quantities })),
+  receiveTransfer: (id: string, receipts: { skuId: string; quantity: number; discrepancyReason?: string }[]) => apiRequest<WarehouseTransfer>('/admin/warehouse-transfers/' + encodeURIComponent(id) + '/receive', json('POST', { receipts })),
+  cancelTransfer: (id: string, reason: string) => apiRequest<WarehouseTransfer>('/admin/warehouse-transfers/' + encodeURIComponent(id) + '/cancel', json('POST', { reason })),
+  inbound: (filters: { search?: string; warehouseId?: string; status?: string }, signal?: AbortSignal) => apiRequest<WarehouseInbound[]>('/admin/warehouse-inbound' + params(filters), { signal }),
+  inboundDetail: (id: string, signal?: AbortSignal) => apiRequest<WarehouseInbound>('/admin/warehouse-inbound/' + encodeURIComponent(id), { signal }),
+  createInbound: (input: Parameters<typeof import('./repository').createInbound>[0]) => apiRequest<WarehouseInbound>('/admin/warehouse-inbound', json('POST', input)),
+  arriveInbound: (id: string, quantities: { skuId: string; received: number }[]) => apiRequest<WarehouseInbound>('/admin/warehouse-inbound/' + encodeURIComponent(id) + '/receive', json('POST', { quantities })),
+  inspectInbound: (id: string, inspection: { skuId: string; accepted: number; damaged: number; rejected: number }[]) => apiRequest<WarehouseInbound>('/admin/warehouse-inbound/' + encodeURIComponent(id) + '/inspect', json('POST', { inspection })),
+  putawayInbound: (id: string, actions: { skuId: string; acceptedQuantity: number; damagedQuantity?: number }[]) => apiRequest<WarehouseInbound>('/admin/warehouse-inbound/' + encodeURIComponent(id) + '/putaway', json('POST', { actions })),
+  outbound: (filters: { search?: string; warehouseId?: string; status?: string }, signal?: AbortSignal) => apiRequest<WarehouseOutbound[]>('/admin/warehouse-outbound' + params(filters), { signal }),
+  outboundDetail: (id: string, signal?: AbortSignal) => apiRequest<WarehouseOutbound>('/admin/warehouse-outbound/' + encodeURIComponent(id), { signal }),
+  createOutbound: (input: Parameters<typeof import('./repository').createOutbound>[0]) => apiRequest<WarehouseOutbound>('/admin/warehouse-outbound', json('POST', input)),
+  allocateOutbound: (id: string) => apiRequest<WarehouseOutbound>('/admin/warehouse-outbound/' + encodeURIComponent(id) + '/allocate', { method: 'POST' }),
+  processOutbound: (id: string, action: 'pick' | 'pack', quantities: { skuId: string; quantity: number }[]) => apiRequest<WarehouseOutbound>('/admin/warehouse-outbound/' + encodeURIComponent(id) + '/' + action, json('POST', { quantities })),
+  dispatchOutbound: (id: string) => apiRequest<WarehouseOutbound>('/admin/warehouse-outbound/' + encodeURIComponent(id) + '/dispatch', { method: 'POST' }),
+  cancelOutbound: (id: string) => apiRequest<WarehouseOutbound>('/admin/warehouse-outbound/' + encodeURIComponent(id) + '/cancel', { method: 'POST' }),
+  capacity: (signal?: AbortSignal) => apiRequest<Awaited<ReturnType<typeof import('./repository').capacity>>>('/admin/warehouses/capacity', { signal }),
+  staff: (warehouseId?: string, signal?: AbortSignal) => apiRequest<WarehouseStaff[]>('/admin/warehouses/staff' + params({ warehouseId }), { signal }),
+  assignStaff: (input: Parameters<typeof import('./repository').assignStaff>[0]) => apiRequest<WarehouseStaff>('/admin/warehouses/staff/assign', json('POST', input)),
+  reports: (type: string, filters: { warehouseId?: string; sellerId?: string; search?: string }, signal?: AbortSignal) => apiRequest<unknown[]>('/admin/warehouses/reports' + params({ type, ...filters }), { signal }),
+  settings: (signal?: AbortSignal) => apiRequest<WarehouseSettings>('/admin/warehouses/settings', { signal }),
+  saveSettings: (input: Partial<WarehouseSettings>) => apiRequest<WarehouseSettings>('/admin/warehouses/settings', json('PATCH', input)),
+  activities: (signal?: AbortSignal) => apiRequest<Awaited<ReturnType<typeof import('./repository').recentActivities>>>('/admin/warehouses/activities', { signal }),
+};

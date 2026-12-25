@@ -6,6 +6,8 @@ import { categoryHandlers } from './handlers/categories';
 import { dashboardHandlers } from './handlers/dashboard';
 import { notificationHandlers } from './handlers/notifications';
 import { productHandlers } from './handlers/products';
+import { inventoryHandlers } from './handlers/inventory';
+import { warehouseHandlers } from './handlers/warehouses';
 
 export const worker = setupWorker(
   ...authHandlers,
@@ -14,5 +16,7 @@ export const worker = setupWorker(
   ...categoryHandlers,
   ...brandHandlers,
   ...productHandlers,
+  ...inventoryHandlers,
+  ...warehouseHandlers,
   ...notificationHandlers,
 );

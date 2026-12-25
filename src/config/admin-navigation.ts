@@ -29,8 +29,10 @@ import {
   Warehouse,
   type LucideIcon,
 } from 'lucide-react';
+import { inventoryNavigation } from '@/modules/admin/inventory/navigation';
+import { warehouseNavigation } from '@/modules/admin/warehouses/navigation';
 
-type NavItem = { label: string; slug: string; icon: LucideIcon; implemented?: boolean };
+type NavItem = { label: string; slug: string; icon: LucideIcon; implemented?: boolean; children?: NavItem[] };
 type NavGroup = { label: string; icon: LucideIcon; items: NavItem[] };
 
 export const adminNavigation: NavGroup[] = [
@@ -52,8 +54,8 @@ export const adminNavigation: NavGroup[] = [
         icon: SlidersHorizontal,
         implemented: true,
       },
-      { label: 'Inventory', slug: 'inventory', icon: Archive },
-      { label: 'Warehouses', slug: 'warehouses', icon: Warehouse },
+      { label: 'Inventory', slug: 'inventory', icon: Archive, implemented: true, children: [...inventoryNavigation] },
+      { label: 'Warehouses', slug: 'warehouses', icon: Warehouse, implemented: true, children: [...warehouseNavigation] },
     ],
   },
   {
@@ -118,7 +120,10 @@ export const adminProfilePage = {
 
 export const adminPages = [
   ...adminNavigation.flatMap(({ label: group, items }) =>
-    items.map((item) => ({ ...item, group, path: '/admin/' + item.slug })),
+    items.flatMap((item) => [
+      { ...item, children: undefined, group, path: '/admin/' + item.slug },
+      ...(item.children ?? []).map((child) => ({ ...child, group: item.label, path: '/admin/' + child.slug })),
+    ]),
   ),
   adminProfilePage,
 ];
@@ -130,6 +135,33 @@ const catalogSubpages = [
   ['/admin/products/:id/edit', 'Edit product', 'Products', '/admin/products'],
   ['/admin/products/:id/preview', 'Product preview', 'Products', '/admin/products'],
   ['/admin/products/:id', 'Product details', 'Products', '/admin/products'],
+  ['/admin/inventory/stock/:skuId', 'SKU inventory details', 'Inventory', '/admin/inventory/stock'],
+  ['/admin/inventory/stock-in/create', 'Create stock receipt', 'Stock In', '/admin/inventory/stock-in'],
+  ['/admin/inventory/stock-in/:id/edit', 'Edit stock receipt', 'Stock In', '/admin/inventory/stock-in'],
+  ['/admin/inventory/stock-in/:id', 'Stock receipt details', 'Stock In', '/admin/inventory/stock-in'],
+  ['/admin/inventory/stock-out/create', 'Create stock issue', 'Stock Out', '/admin/inventory/stock-out'],
+  ['/admin/inventory/stock-out/:id/edit', 'Edit stock issue', 'Stock Out', '/admin/inventory/stock-out'],
+  ['/admin/inventory/stock-out/:id', 'Stock issue details', 'Stock Out', '/admin/inventory/stock-out'],
+  ['/admin/inventory/adjustments/create', 'Create adjustment', 'Stock Adjustments', '/admin/inventory/adjustments'],
+  ['/admin/inventory/adjustments/:id', 'Adjustment details', 'Stock Adjustments', '/admin/inventory/adjustments'],
+  ['/admin/inventory/reservations/create', 'Create reservation', 'Reserved Stock', '/admin/inventory/reservations'],
+  ['/admin/inventory/reservations/:id', 'Reservation details', 'Reserved Stock', '/admin/inventory/reservations'],
+  ['/admin/inventory/movements/:id', 'Movement details', 'Stock Movements', '/admin/inventory/movements'],
+  ['/admin/inventory/stock-count/create', 'Create stock count', 'Stock Count', '/admin/inventory/stock-count'],
+  ['/admin/inventory/stock-count/:id/edit', 'Edit stock count', 'Stock Count', '/admin/inventory/stock-count'],
+  ['/admin/inventory/stock-count/:id', 'Stock count details', 'Stock Count', '/admin/inventory/stock-count'],
+  ['/admin/inventory/overview', 'Overview', 'Inventory', '/admin/inventory/overview'],
+  ['/admin/inventory/stock', 'Stock Levels', 'Inventory', '/admin/inventory/stock'],
+  ['/admin/inventory/stock-in', 'Stock In', 'Inventory', '/admin/inventory/stock-in'],
+  ['/admin/inventory/stock-out', 'Stock Out', 'Inventory', '/admin/inventory/stock-out'],
+  ['/admin/inventory/adjustments', 'Stock Adjustments', 'Inventory', '/admin/inventory/adjustments'],
+  ['/admin/inventory/reservations', 'Reserved Stock', 'Inventory', '/admin/inventory/reservations'],
+  ['/admin/inventory/movements', 'Stock Movements', 'Inventory', '/admin/inventory/movements'],
+  ['/admin/inventory/stock-count', 'Stock Count', 'Inventory', '/admin/inventory/stock-count'],
+  ['/admin/inventory/alerts', 'Inventory Alerts', 'Inventory', '/admin/inventory/alerts'],
+  ['/admin/inventory/valuation', 'Inventory Valuation', 'Inventory', '/admin/inventory/valuation'],
+  ['/admin/inventory/reports', 'Inventory Reports', 'Inventory', '/admin/inventory/reports'],
+  ['/admin/inventory/settings', 'Inventory Settings', 'Inventory', '/admin/inventory/settings'],
   ['/admin/attributes/create', 'Create attribute', 'Attributes & Variants', '/admin/attributes'],
   ['/admin/attributes/groups', 'Attribute groups', 'Attributes & Variants', '/admin/attributes'],
   ['/admin/attributes/groups/create', 'Create group', 'Attributes & Variants', '/admin/attributes'],
@@ -169,6 +201,37 @@ const catalogSubpages = [
 ] as const;
 
 export function getAdminPage(pathname: string) {
+  if (pathname.startsWith('/admin/warehouses')) {
+    const pages = warehouseNavigation.map((item) => ({ path: '/admin/' + item.slug, label: item.label }));
+    const active = pages.filter((item) => pathname === item.path || pathname.startsWith(item.path + '/')).sort((a, b) => b.path.length - a.path.length)[0];
+    if (pathname === '/admin/warehouses' || !active) return { group: 'Catalog', label: 'Overview', parent: { path: '/admin/warehouses/overview', label: 'Warehouses' } };
+    if (pathname === active.path) return { group: 'Catalog', label: active.label, parent: { path: '/admin/warehouses/overview', label: 'Warehouses' } };
+    const suffix = pathname.slice(active.path.length).split('/').filter(Boolean);
+    const action = suffix.includes('create') ? 'Create' : suffix.includes('edit') ? 'Edit' : 'Details';
+    return { group: 'Catalog', label: `${action} ${active.label.replace(/s$/, '').toLowerCase()}`, parent: { path: '/admin/warehouses/overview', label: 'Warehouses' }, section: { path: active.path, label: active.label } };
+  }
+  if (pathname.startsWith('/admin/inventory')) {
+    const inventoryPages = inventoryNavigation.map((item) => ({
+      path: '/admin/' + item.slug,
+      label: item.label,
+    }));
+    const active = inventoryPages
+      .filter((item) => pathname === item.path || pathname.startsWith(item.path + '/'))
+      .sort((a, b) => b.path.length - a.path.length)[0];
+    if (!active) return { group: 'Catalog', label: 'Inventory' };
+    if (pathname === active.path) {
+      return { group: 'Catalog', label: active.label, parent: { path: '/admin/inventory/overview', label: 'Inventory' } };
+    }
+    const suffix = pathname.slice(active.path.length).split('/').filter(Boolean);
+    const action = suffix[0] === 'create' ? 'Create' : suffix[1] === 'edit' ? 'Edit' : 'Details';
+    const section = suffix[0] === 'create' || suffix.length > 1;
+    return {
+      group: 'Catalog',
+      label: section ? `${action} ${active.label.replace(/s$/, '').toLowerCase()}` : `${active.label.replace(/s$/, '')} details`,
+      parent: { path: '/admin/inventory/overview', label: 'Inventory' },
+      section: { path: active.path, label: active.label },
+    };
+  }
   const page = adminPages.find((entry) => entry.path === pathname);
   if (page) return { group: page.group, label: page.label };
   const subpage = catalogSubpages.find(([pattern]) => matchPath(pattern, pathname));

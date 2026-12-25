@@ -405,14 +405,18 @@ function enrich(
   categoryRecords: CategoryRecord[],
   brandRecords: Brand[],
 ): Product {
+  const inventoryQuantities = inventoryQuantitiesBySku();
   const skus = state.skus
     .filter((item) => record.skuIds.includes(item.id))
     .map((sku) => ({
       ...sku,
-      stockQuantity: state.stock.find((entry) => entry.skuId === sku.id)?.quantity ?? 0,
+      stockQuantity:
+        inventoryQuantities.get(sku.id) ??
+        state.stock.find((entry) => entry.skuId === sku.id)?.quantity ??
+        0,
     }));
   const quantities = skus.map(
-    (sku) => state.stock.find((item) => item.skuId === sku.id)?.quantity ?? 0,
+    (sku) => sku.stockQuantity ?? 0,
   );
   const totalStock = quantities.reduce((sum, value) => sum + value, 0);
   const threshold = skus.reduce((sum, sku) => sum + sku.lowStockThreshold, 0);
@@ -433,6 +437,42 @@ function enrich(
     sellerName: seller?.name ?? 'Platform',
     sellerStore: seller?.store ?? 'Platform store',
   };
+}
+function inventoryQuantitiesBySku() {
+  const result = new Map<string, number>();
+  try {
+    const raw = localStorage.getItem('commerce-admin-inventory-v1');
+    if (!raw) return result;
+    const parsed = JSON.parse(raw) as {
+      records?: { skuId?: string; onHand?: number; reserved?: number; unavailable?: number }[];
+    };
+    for (const record of parsed.records ?? []) {
+      if (!record.skuId) continue;
+      const available = Math.max(0, (record.onHand ?? 0) - (record.reserved ?? 0) - (record.unavailable ?? 0));
+      result.set(record.skuId, (result.get(record.skuId) ?? 0) + available);
+    }
+  } catch {
+    // The catalog falls back to its legacy stock snapshot until inventory data is readable.
+  }
+  return result;
+}
+function hasInventoryDependencies(skuIds: string[]) {
+  try {
+    const raw = localStorage.getItem('commerce-admin-inventory-v1');
+    if (!raw) return false;
+    const parsed = JSON.parse(raw) as {
+      records?: { skuId?: string; onHand?: number; reserved?: number; unavailable?: number }[];
+      movements?: { skuId?: string }[];
+      reservations?: { skuId?: string; status?: string }[];
+    };
+    return skuIds.some((skuId) =>
+      (parsed.records ?? []).some((item) => item.skuId === skuId && ((item.onHand ?? 0) > 0 || (item.reserved ?? 0) > 0 || (item.unavailable ?? 0) > 0)) ||
+      (parsed.movements ?? []).some((item) => item.skuId === skuId) ||
+      (parsed.reservations ?? []).some((item) => item.skuId === skuId && ['active', 'partially-fulfilled'].includes(item.status ?? '')),
+    );
+  } catch {
+    return false;
+  }
 }
 export function allProducts() {
   const state = read(),
@@ -690,7 +730,8 @@ export function saveProduct(input: ProductInput, id?: string) {
           (item) =>
             item.skuId === sku.id || item.code.trim().toLowerCase() === sku.code.toLowerCase(),
         ) &&
-        state.stock.some((stock) => stock.skuId === sku.id && stock.quantity > 0),
+        (state.stock.some((stock) => stock.skuId === sku.id && stock.quantity > 0) ||
+          hasInventoryDependencies([sku.id])),
     );
     if (removedWithStock.length)
       throw new ProductRuleError(
@@ -813,7 +854,8 @@ export function actOnProduct(id: string, action: ProductAction, reason = '') {
       );
     if (
       product.skuIds.some((skuId) =>
-        state.stock.some((stock) => stock.skuId === skuId && stock.quantity > 0),
+        state.stock.some((stock) => stock.skuId === skuId && stock.quantity > 0) ||
+        hasInventoryDependencies([skuId]),
       )
     )
       throw new ProductRuleError(
@@ -869,7 +911,8 @@ export function bulkAction(ids: string[], action: ProductAction, reason = '') {
       action === 'delete' &&
       (product.publication === 'published' ||
         product.skuIds.some((skuId) =>
-          state.stock.some((stock) => stock.skuId === skuId && stock.quantity > 0),
+          state.stock.some((stock) => stock.skuId === skuId && stock.quantity > 0) ||
+          hasInventoryDependencies([skuId]),
         ))
     )
       throw new ProductRuleError(

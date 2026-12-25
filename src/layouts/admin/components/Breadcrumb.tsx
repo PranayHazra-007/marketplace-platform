@@ -24,6 +24,14 @@ export function Breadcrumb() {
               <ChevronRight className="breadcrumb-group" aria-hidden="true" />
             </>
           )}
+          {page.section && (
+            <>
+              <Link className="breadcrumb-group" to={page.section.path}>
+                {page.section.label}
+              </Link>
+              <ChevronRight className="breadcrumb-group" aria-hidden="true" />
+            </>
+          )}
           <span aria-current="page">{page.label}</span>
         </>
       )}

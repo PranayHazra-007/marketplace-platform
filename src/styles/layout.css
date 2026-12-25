@@ -114,6 +114,25 @@
   color: var(--accent-foreground);
   font-weight: 700;
 }
+.nav-nested-toggle > svg:last-child {
+  width: 13px;
+  height: 13px;
+  margin-left: auto;
+}
+.nav-nested-items {
+  margin: 2px 0 5px 17px;
+  padding-left: 7px;
+  border-left: 1px solid var(--border);
+}
+.nav-child-link {
+  min-height: 31px;
+  font-size: 11.5px;
+}
+.sidebar-collapsed .nav-nested-items {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
 .sidebar-footer {
   display: flex;
   align-items: center;
