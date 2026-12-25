@@ -42,7 +42,11 @@ export function SummaryCards({ request }: { request: DashboardRequest }) {
         return (
           <StatCard
             key={key}
-            label={label}
+            label={
+              metric.active === undefined
+                ? label
+                : label + ' ? ' + formatNumber(metric.active) + ' active'
+            }
             icon={icon}
             tone={tone}
             value={format(metric.value)}

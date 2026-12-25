@@ -1,0 +1,212 @@
+.cu,
+.cu-panel {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  color: var(--foreground);
+}
+.cu-panel {
+  padding: clamp(0.85rem, 2vw, 1.3rem);
+}
+.cu h2 {
+  font-size: 1rem;
+  font-weight: 650;
+}
+.cu p,
+.cu span,
+.cu dt,
+.cu small {
+  font-size: 0.83rem;
+  color: var(--muted-foreground);
+}
+.cu-fields,
+.cu-metrics,
+.cu-pair {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr));
+  min-width: 0;
+}
+.cu-pair {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+}
+.cu-metrics {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+  gap: 0.75rem;
+}
+.cu-metrics > div {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1rem;
+}
+.cu-metrics strong {
+  font-size: 1.23rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.cu label,
+.cu-fields > div {
+  display: grid;
+  align-content: start;
+  gap: 0.36rem;
+  min-width: 0;
+  font-size: 0.83rem;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.cu input:not([type='checkbox']),
+.cu select,
+.cu textarea {
+  padding: 0.58rem 0.7rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--background);
+  color: var(--foreground);
+  min-width: 0;
+  width: 100%;
+  font: inherit;
+  font-weight: 400;
+  min-height: 40px;
+}
+.cu input[type='checkbox'] {
+  accent-color: var(--primary);
+  width: 1rem;
+  height: 1rem;
+}
+.cu .cu-check,
+.cu-line,
+.cu-cell,
+.cu th button {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+.cu-line {
+  flex-wrap: wrap;
+  align-items: end;
+}
+.cu-line > span:first-child,
+.cu-line > h2 {
+  margin-right: auto;
+  align-self: center;
+}
+.cu-search {
+  flex: 1 1 230px;
+}
+.cu summary {
+  color: var(--primary);
+  cursor: pointer;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+.cu details[open] summary {
+  margin-bottom: 0.85rem;
+}
+.cu-scroll {
+  overflow: auto;
+  max-width: 100%;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+}
+.cu table {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: left;
+  font-size: 0.83rem;
+  white-space: nowrap;
+}
+.cu th,
+.cu td {
+  padding: 0.72rem 0.85rem;
+  border-bottom: 1px solid var(--border);
+}
+.cu th {
+  background: var(--subtle);
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+.cu tr,
+.cu button {
+  cursor: pointer;
+}
+.cu tbody tr:hover {
+  background: var(--subtle);
+}
+.cu td:last-child,
+.cu th:last-child {
+  position: sticky;
+  right: 0;
+  background: var(--card);
+  box-shadow: -1px 0 var(--border);
+}
+.cu-link,
+.cu a:not(.button) {
+  font-weight: 600;
+  color: var(--primary);
+}
+.cu .cu-pic,
+.cu-big {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.cu .cu-round {
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-foreground);
+  font-weight: 650;
+}
+.cu-large .cu-pic {
+  width: 82px;
+}
+.cu-big {
+  width: min(76vw, 400px);
+  max-width: 100%;
+  margin: auto;
+  object-fit: contain;
+}
+.cu-menu {
+  max-height: var(--radix-dropdown-menu-content-available-height);
+  overflow: auto;
+}
+.dialog-panel.cu-modal {
+  width: min(680px, 94vw);
+  max-height: 90dvh;
+  overflow: auto;
+  padding: 1.2rem;
+}
+.cu [role='alert'] {
+  color: var(--destructive);
+}
+
+.cu dd {
+  overflow-wrap: anywhere;
+}
+.cu .cu-bar {
+  width: 100%;
+  accent-color: var(--primary);
+  height: 0.6rem;
+}
+@media (max-width: 540px) {
+  .cu-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cu-metrics strong {
+    font-size: 1rem;
+  }
+  .cu-panel,
+  .cu-metrics > div {
+    padding: 0.75rem;
+  }
+  .cu .page-controls {
+    flex-wrap: wrap;
+  }
+  .cu-line > * {
+    max-width: 100%;
+  }
+}

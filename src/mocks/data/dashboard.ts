@@ -1,10 +1,11 @@
+import { customerData } from './customers';
+import { createOrders } from './purchases';
 import {
   orderStatuses,
   paymentMethods,
   type DashboardSections,
   type DateRange,
   type Order,
-  type PaymentMethod,
   type RevenuePoint,
   type StockStatus,
 } from '@/modules/admin/dashboard/types';
@@ -13,24 +14,12 @@ import {
   approvalProducts,
   approvalSellers,
   categories,
-  cities,
-  firstNames,
-  lastNames,
   products,
   sellers,
   supportSubjects,
 } from './catalog';
 import { allProducts, productSummary } from './products';
 import { productRepositoryRevision } from './product-read';
-
-type OrderRecord = Order & {
-  productIndex: number;
-  customerId: number;
-  newCustomer: boolean;
-  gross: number;
-  fee: number;
-  refund: number;
-};
 
 const sum = <T>(items: T[], value: (item: T) => number) =>
   items.reduce((total, item) => total + value(item), 0);
@@ -42,69 +31,6 @@ const countBy = <T, K>(items: T[], key: (item: T) => K) => {
   });
   return counts;
 };
-
-function randomSource(seed: number) {
-  return () => {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    return seed / 4294967296;
-  };
-}
-
-const paymentWeights = [46, 17, 12, 15, 6, 4];
-const statusWeights = [6, 5, 6, 5, 8, 6, 59, 3, 2];
-const productWeights = [17, 14, 13, 9, 10, 12, 13, 6, 6];
-function weightedIndex(random: number, weights: number[]) {
-  let remaining = random * 100;
-  return weights.findIndex((weight) => (remaining -= weight) < 0);
-}
-
-function createOrders(day: number, date: string): OrderRecord[] {
-  const random = randomSource(day * 353);
-  const season = Math.sin(day * 0.067) * 12 + Math.sin(day * 0.61) * 8;
-  const count = Math.round(53 + season + random() * 20 + Math.max(0, (day - 20_000) / 55));
-  return Array.from({ length: count }, (_, index) => {
-    const productIndex = weightedIndex(random(), productWeights);
-    const product = products[productIndex];
-    const seller = sellers[productIndex];
-    const status = orderStatuses[weightedIndex(random(), statusWeights)];
-    const paymentMethod: PaymentMethod = paymentMethods[weightedIndex(random(), paymentWeights)];
-    const quantity = random() < 0.82 ? 1 : 2 + Math.floor(random() * 2);
-    const total = quantity * product.price;
-    const gross = status === 'Cancelled' ? 0 : total;
-    const refund = status === 'Returned' ? total : 0;
-    const newCustomer = random() < 0.38;
-    const customerId = newCustomer ? day * 200 + index : Math.floor(random() * 2200);
-    const paymentStatus =
-      status === 'Returned'
-        ? 'Refunded'
-        : status === 'Cancelled' || (paymentMethod === 'Cash on Delivery' && status !== 'Delivered')
-          ? 'Awaiting payment'
-          : 'Paid';
-    return {
-      id: 'ORD-' + (day * 1000 + index).toString(36).toUpperCase(),
-      customer:
-        firstNames[customerId % firstNames.length] +
-        ' ' +
-        lastNames[Math.floor(customerId / firstNames.length) % lastNames.length],
-      seller: seller.name,
-      store: seller.store,
-      date,
-      total,
-      paymentMethod,
-      paymentStatus,
-      status,
-      product: product.name,
-      quantity,
-      city: cities[Math.floor(random() * cities.length)],
-      productIndex,
-      customerId,
-      newCustomer,
-      gross,
-      refund,
-      fee: Math.round((gross - refund) * (0.09 + productIndex * 0.004)),
-    };
-  });
-}
 
 function makeDay(day: number) {
   const date = dayKey(day);
@@ -161,7 +87,19 @@ export function getDashboardData(range: DateRange): DashboardSections | null {
   const historyStart = String(year - 2) + '-01-01';
   if (range.to < historyStart) return null;
 
-  const key = historyStart + '/' + range.from + '/' + range.to + '/' + productRepositoryRevision();
+  const db = customerData();
+  const key =
+    db.state.events.length +
+    '/' +
+    todayKey() +
+    '/' +
+    historyStart +
+    '/' +
+    range.from +
+    '/' +
+    range.to +
+    '/' +
+    productRepositoryRevision();
   if (cached?.key === key) return cached.data;
 
   const days = getDays(range, historyStart);
@@ -179,6 +117,15 @@ export function getDashboardData(range: DateRange): DashboardSections | null {
       },
     ]),
   ) as DashboardSections['summary'];
+  const registrations = countBy(db.all, (p) => p.registered);
+  const totalAt = (date: string) => db.all.filter((p) => p.registered <= date).length;
+  summary.customers.value = totalAt(range.to);
+  summary.customers.active = db.all.filter(
+    (p) => p.status === 'Active' && p.registered <= range.to,
+  ).length;
+  summary.customers.previous = totalAt(previousRange(range).to);
+  summary.customers.trend = days.slice(-14).map((d) => totalAt(d.customers.date));
+  for (const d of days) d.customers.newCustomers = registrations.get(d.customers.date) ?? 0;
   summary.products.value = productSummary().total;
   summary.products.trend = [...summary.products.trend.slice(1), summary.products.value];
   const catalogProducts = allProducts();
@@ -258,7 +205,8 @@ export function getDashboardData(range: DateRange): DashboardSections | null {
     })),
     'recent-orders': recent.slice(0, 50).map((o): Order => ({
       id: o.id,
-      customer: o.customer,
+      customerId: o.customerId,
+      customer: db.people.get(String(o.customerId))?.name ?? o.customer,
       seller: o.seller,
       store: o.store,
       date: o.date,
@@ -288,6 +236,16 @@ export function getDashboardData(range: DateRange): DashboardSections | null {
       .sort((a, b) => a.stock - b.stock)
       .slice(0, 12),
     'recent-activities': [
+      ...db.state.events
+        .filter((e) => e.date.slice(0, 10) >= range.from && e.date.slice(0, 10) <= range.to)
+        .slice(0, 3)
+        .map((e) => ({
+          id: e.id,
+          kind: 'customer',
+          title: e.event,
+          description: db.people.get(e.customerId)?.code ?? '',
+          date: e.date.slice(0, 10),
+        })),
       {
         id: 'a1',
         kind: 'order',

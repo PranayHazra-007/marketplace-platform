@@ -1,3 +1,4 @@
+import {customerHandlers} from './handlers/customers';
 import { setupWorker } from 'msw/browser';
 import { attributeHandlers } from './handlers/attributes';
 import { authHandlers } from './handlers/auth';
@@ -19,6 +20,7 @@ export const worker = setupWorker(
   ...productHandlers,
   ...inventoryHandlers,
   ...warehouseHandlers,
+  ...customerHandlers,
   ...sellerHandlers,
   ...notificationHandlers,
 );

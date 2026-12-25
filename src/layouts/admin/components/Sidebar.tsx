@@ -19,7 +19,12 @@ export function Sidebar({
   onNavigate?: () => void;
 }) {
   const { pathname } = useLocation();
+  const [lastPath,setLastPath]=useState(pathname)
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  if(lastPath!==pathname){
+    setLastPath(pathname)
+    if(pathname.startsWith('/admin/customers/')) setExpanded({...expanded,'User Management':true,customers:true})
+  }
   const id = useId();
 
   return (

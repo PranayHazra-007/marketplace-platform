@@ -1,3 +1,4 @@
+import {customerRoutes} from '@/modules/admin/customers/routes';
 import { lazy, Suspense } from 'react';
 import { createBrowserRouter, Navigate, Outlet } from 'react-router-dom';
 import { LoadingSkeleton } from '@/components/feedback/States';
@@ -318,6 +319,7 @@ export const router = createBrowserRouter([
               { path: 'settings', element: <WarehouseSettingsPage /> },
             ],
           },
+          customerRoutes,
           {
             path: 'sellers',
             element: <Outlet />,

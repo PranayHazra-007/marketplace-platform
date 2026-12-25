@@ -1,5 +1,6 @@
 import {
   ArrowRight,
+  Users,
   BadgeIndianRupee,
   ClipboardList,
   Headset,
@@ -21,6 +22,7 @@ import type { DashboardRequest, PendingAction } from '../types';
 import { DashboardState } from './DashboardState';
 
 const activityIcons = {
+  customer: Users,
   order: ShoppingBag,
   seller: Store,
   payment: BadgeIndianRupee,
