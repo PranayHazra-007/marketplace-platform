@@ -12,6 +12,7 @@ import {
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
+import { sellerOptions } from '@/mocks/data/sellers';
 import { PageHeader } from '@/components/common/PageHeader';
 import { EmptyState, ErrorState, LoadingSkeleton } from '@/components/feedback/States';
 import { FilterDropdown } from '@/components/forms/FilterDropdown';
@@ -21,7 +22,7 @@ import { Button } from '@/components/ui/button';
 import { categoryService } from '@/modules/admin/categories/services/categories';
 import { brandService } from '@/modules/admin/brands/services/brands';
 import { usePreferences } from '@/stores/preferences';
-import { productsPath, productSellers } from '../constants';
+import { productsPath } from '../constants';
 import {
   productQueries,
   productsKey,
@@ -354,7 +355,7 @@ export default function ProductsPage() {
           >
             <option value="">All sellers</option>
             <option value="platform">Platform-owned</option>
-            {productSellers.map((seller) => (
+            {sellerOptions().map((seller) => (
               <option key={seller.id} value={seller.id}>
                 {seller.store}
               </option>

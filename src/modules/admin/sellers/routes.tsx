@@ -1,0 +1,27 @@
+import { SellerWorkspace } from './shared/components/SellerWorkspace';
+
+export const SellerOverviewPage = () => <SellerWorkspace section="overview" />;
+export const SellersListPage = () => <SellerWorkspace section="list" />;
+export const SellerFormPage = () => <SellerWorkspace section="seller-form" />;
+export const SellerDetailsPage = () => <SellerWorkspace section="seller-detail" />;
+export const SellerApplicationsPage = () => <SellerWorkspace section="applications" />;
+export const SellerApplicationDetailsPage = () => <SellerWorkspace section="application-detail" />;
+export const SellerVerificationPage = () => <SellerWorkspace section="verification" />;
+export const SellerVerificationDetailsPage = () => <SellerWorkspace section="verification-detail" />;
+export const SellerStoresPage = () => <SellerWorkspace section="stores" />;
+export const SellerStoreDetailsPage = () => <SellerWorkspace section="store-detail" />;
+export const SellerStoreEditPage = () => <SellerWorkspace section="store-edit" />;
+export const SellerProductsPage = () => <SellerWorkspace section="products" />;
+export const SellerInventoryPage = () => <SellerWorkspace section="inventory" />;
+export const SellerCommissionsPage = () => <SellerWorkspace section="commissions" />;
+export const SellerCommissionFormPage = () => <SellerWorkspace section="commission-form" />;
+export const SellerCommissionDetailsPage = () => <SellerWorkspace section="commission-detail" />;
+export const SellerSettlementsPage = () => <SellerWorkspace section="settlements" />;
+export const SellerSettlementDetailsPage = () => <SellerWorkspace section="settlement-detail" />;
+export const SellerPerformancePage = () => <SellerWorkspace section="performance" />;
+export const SellerPerformanceDetailsPage = () => <SellerWorkspace section="performance-detail" />;
+export const SellerDisputesPage = () => <SellerWorkspace section="disputes" />;
+export const SellerDisputeFormPage = () => <SellerWorkspace section="dispute-form" />;
+export const SellerDisputeDetailsPage = () => <SellerWorkspace section="dispute-detail" />;
+export const SellerReportsPage = () => <SellerWorkspace section="reports" />;
+export const SellerSettingsPage = () => <SellerWorkspace section="settings" />;

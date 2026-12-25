@@ -4,6 +4,7 @@ import { readBrandSnapshot } from './brand-storage';
 import { readAttributeState, categoryConfiguration } from './attributes';
 import { validateProductField } from '@/modules/admin/attributes/utils/domain';
 import { productSellers } from '@/modules/admin/products/constants';
+import { sellerAccountExists, sellerCanAcceptCatalogWork, sellerOptions } from '@/mocks/data/sellers';
 import { productSchema } from '@/modules/admin/products/schemas';
 import type {
   ApprovalEvent,
@@ -422,7 +423,7 @@ function enrich(
   const threshold = skus.reduce((sum, sku) => sum + sku.lowStockThreshold, 0);
   const category = categoryRecords.find((item) => item.id === record.categoryId);
   const brand = brandRecords.find((item) => item.id === record.brandId);
-  const seller = productSellers.find((item) => item.id === record.sellerId);
+  const seller = sellerOptions().find((item) => item.id === record.sellerId) ?? productSellers.find((item) => item.id === record.sellerId);
   return {
     ...record,
     skus,
@@ -635,8 +636,10 @@ export function saveProduct(input: ProductInput, id?: string) {
       400,
       'brandId',
     );
-  if (value.sellerId && !productSellers.some((item) => item.id === value.sellerId))
+  if (value.sellerId && !sellerAccountExists(value.sellerId))
     throw new ProductRuleError('Selected seller does not exist.', 400, 'sellerId');
+  if (value.sellerId && existing?.sellerId !== value.sellerId && !sellerCanAcceptCatalogWork(value.sellerId))
+    throw new ProductRuleError('Only active, verified sellers can receive new product assignments.', 409, 'sellerId');
   const effective = categoryConfiguration(readAttributeState(), value.categoryId).effective;
   for (const item of effective) {
     const configured = value.attributeValues[item.attribute.id] ?? '';
@@ -875,6 +878,8 @@ export function actOnProduct(id: string, action: ProductAction, reason = '') {
     product.rejectionReason = reason.trim();
   } else if (action === 'review') product.approval = 'under-review';
   else if (action === 'submit') {
+    if (product.sellerId && !sellerCanAcceptCatalogWork(product.sellerId))
+      throw new ProductRuleError('Only active, verified sellers can submit new products.', 409);
     product.approval = 'pending-review';
     product.rejectionReason = '';
   } else if (action === 'approve') {
@@ -883,6 +888,8 @@ export function actOnProduct(id: string, action: ProductAction, reason = '') {
   } else if (action === 'publish') {
     if (product.sellerId && product.approval !== 'approved')
       throw new ProductRuleError('Approve seller products before publishing.', 409);
+    if (product.sellerId && !sellerCanAcceptCatalogWork(product.sellerId))
+      throw new ProductRuleError('Only active, verified sellers can publish products.', 409);
     if (product.type === 'variable' && product.skuIds.length === 0)
       throw new ProductRuleError('Add purchasable variants before publishing.', 409);
     product.publication = 'published';
@@ -902,11 +909,15 @@ export function bulkAction(ids: string[], action: ProductAction, reason = '') {
   if (products.some((item) => !item))
     throw new ProductRuleError('One or more selected products no longer exist.', 404);
   for (const product of products as ProductRecord[]) {
+    if (action === 'submit' && product.sellerId && !sellerCanAcceptCatalogWork(product.sellerId))
+      throw new ProductRuleError('Every seller must be active and verified before submitting new products.', 409);
     if (action === 'publish' && product.sellerId && product.approval !== 'approved')
       throw new ProductRuleError(
         'Every seller product must be approved before this bulk publish.',
         409,
       );
+    if (action === 'publish' && product.sellerId && !sellerCanAcceptCatalogWork(product.sellerId))
+      throw new ProductRuleError('Only active, verified sellers can publish products.', 409);
     if (
       action === 'delete' &&
       (product.publication === 'published' ||

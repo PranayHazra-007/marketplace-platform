@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Controller, useFieldArray, useForm, useWatch, type FieldPath } from 'react-hook-form';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
+import { sellerOptions } from '@/mocks/data/sellers';
 import { PageHeader } from '@/components/common/PageHeader';
 import { ErrorState, LoadingSkeleton } from '@/components/feedback/States';
 import { Button } from '@/components/ui/button';
@@ -30,7 +31,6 @@ import {
   maxProductImageBytes,
   maxProductImages,
   maxVariantCombinations,
-  productSellers,
   productsPath,
 } from '../constants';
 import { productQueries, useSaveProduct } from '../hooks/use-products';
@@ -382,7 +382,7 @@ function ProductEditor({ initial, id }: { initial: ProductInput; id?: string }) 
               Seller
               <select {...form.register('sellerId')}>
                 <option value="">Platform-owned product</option>
-                {productSellers.map((seller) => (
+                {sellerOptions().filter((seller) => seller.active || seller.id === initial.sellerId).map((seller) => (
                   <option key={seller.id} value={seller.id}>
                     {seller.store} — {seller.name}
                   </option>

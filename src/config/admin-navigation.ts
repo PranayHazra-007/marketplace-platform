@@ -31,6 +31,7 @@ import {
 } from 'lucide-react';
 import { inventoryNavigation } from '@/modules/admin/inventory/navigation';
 import { warehouseNavigation } from '@/modules/admin/warehouses/navigation';
+import { sellerNavigation } from '@/modules/admin/sellers/navigation';
 
 type NavItem = { label: string; slug: string; icon: LucideIcon; implemented?: boolean; children?: NavItem[] };
 type NavGroup = { label: string; icon: LucideIcon; items: NavItem[] };
@@ -74,7 +75,7 @@ export const adminNavigation: NavGroup[] = [
     icon: Users,
     items: [
       { label: 'Customers', slug: 'customers', icon: Users },
-      { label: 'Sellers', slug: 'sellers', icon: Store },
+      { label: 'Sellers', slug: 'sellers', icon: Store, implemented: true, children: [...sellerNavigation] },
       { label: 'Delivery Agents', slug: 'delivery-agents', icon: Truck },
       { label: 'Admin Users', slug: 'admin-users', icon: UserCog },
       { label: 'Roles & Permissions', slug: 'roles', icon: ShieldCheck },
@@ -201,6 +202,15 @@ const catalogSubpages = [
 ] as const;
 
 export function getAdminPage(pathname: string) {
+  if (pathname.startsWith('/admin/sellers')) {
+    const pages = sellerNavigation.map((item) => ({ path: '/admin/' + item.slug, label: item.label }));
+    const active = pages.filter((item) => pathname === item.path || pathname.startsWith(item.path + '/')).sort((a,b)=>b.path.length-a.path.length)[0];
+    if (pathname === '/admin/sellers' || !active) return { group:'User Management', label:'Overview', parent:{path:'/admin/sellers/overview',label:'Sellers'} };
+    if (pathname === active.path) return { group:'User Management', label:active.label, parent:{path:'/admin/sellers/overview',label:'Sellers'} };
+    const suffix=pathname.slice(active.path.length).split('/').filter(Boolean);
+    const action=suffix.includes('create')?'Create':suffix.includes('edit')?'Edit':'Details';
+    return {group:'User Management',label:`${action} ${active.label.replace(/s$/,'').toLowerCase()}`,parent:{path:'/admin/sellers/overview',label:'Sellers'},section:{path:active.path,label:active.label}};
+  }
   if (pathname.startsWith('/admin/warehouses')) {
     const pages = warehouseNavigation.map((item) => ({ path: '/admin/' + item.slug, label: item.label }));
     const active = pages.filter((item) => pathname === item.path || pathname.startsWith(item.path + '/')).sort((a, b) => b.path.length - a.path.length)[0];

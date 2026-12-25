@@ -88,6 +88,31 @@ const WarehouseStaffPage = lazy(() => import('@/modules/admin/warehouses/routes'
 const WarehouseStaffDetailsPage = lazy(() => import('@/modules/admin/warehouses/routes').then((module) => ({ default: module.WarehouseStaffDetailsPage })));
 const WarehouseReportsPage = lazy(() => import('@/modules/admin/warehouses/routes').then((module) => ({ default: module.WarehouseReportsPage })));
 const WarehouseSettingsPage = lazy(() => import('@/modules/admin/warehouses/routes').then((module) => ({ default: module.WarehouseSettingsPage })));
+const SellerOverviewPage = lazy(() => import('@/modules/admin/sellers/routes').then((module) => ({default:module.SellerOverviewPage})));
+const SellersListPage = lazy(() => import('@/modules/admin/sellers/routes').then((module) => ({default:module.SellersListPage})));
+const SellerFormPage = lazy(() => import('@/modules/admin/sellers/routes').then((module) => ({default:module.SellerFormPage})));
+const SellerDetailsPage = lazy(() => import('@/modules/admin/sellers/routes').then((module) => ({default:module.SellerDetailsPage})));
+const SellerApplicationsPage = lazy(() => import('@/modules/admin/sellers/routes').then((module) => ({default:module.SellerApplicationsPage})));
+const SellerApplicationDetailsPage = lazy(() => import('@/modules/admin/sellers/routes').then((module) => ({default:module.SellerApplicationDetailsPage})));
+const SellerVerificationPage = lazy(() => import('@/modules/admin/sellers/routes').then((module) => ({default:module.SellerVerificationPage})));
+const SellerVerificationDetailsPage = lazy(() => import('@/modules/admin/sellers/routes').then((module) => ({default:module.SellerVerificationDetailsPage})));
+const SellerStoresPage = lazy(() => import('@/modules/admin/sellers/routes').then((module) => ({default:module.SellerStoresPage})));
+const SellerStoreDetailsPage = lazy(() => import('@/modules/admin/sellers/routes').then((module) => ({default:module.SellerStoreDetailsPage})));
+const SellerStoreEditPage = lazy(() => import('@/modules/admin/sellers/routes').then((module) => ({default:module.SellerStoreEditPage})));
+const SellerProductsPage = lazy(() => import('@/modules/admin/sellers/routes').then((module) => ({default:module.SellerProductsPage})));
+const SellerInventoryPage = lazy(() => import('@/modules/admin/sellers/routes').then((module) => ({default:module.SellerInventoryPage})));
+const SellerCommissionsPage = lazy(() => import('@/modules/admin/sellers/routes').then((module) => ({default:module.SellerCommissionsPage})));
+const SellerCommissionFormPage = lazy(() => import('@/modules/admin/sellers/routes').then((module) => ({default:module.SellerCommissionFormPage})));
+const SellerCommissionDetailsPage = lazy(() => import('@/modules/admin/sellers/routes').then((module) => ({default:module.SellerCommissionDetailsPage})));
+const SellerSettlementsPage = lazy(() => import('@/modules/admin/sellers/routes').then((module) => ({default:module.SellerSettlementsPage})));
+const SellerSettlementDetailsPage = lazy(() => import('@/modules/admin/sellers/routes').then((module) => ({default:module.SellerSettlementDetailsPage})));
+const SellerPerformancePage = lazy(() => import('@/modules/admin/sellers/routes').then((module) => ({default:module.SellerPerformancePage})));
+const SellerPerformanceDetailsPage = lazy(() => import('@/modules/admin/sellers/routes').then((module) => ({default:module.SellerPerformanceDetailsPage})));
+const SellerDisputesPage = lazy(() => import('@/modules/admin/sellers/routes').then((module) => ({default:module.SellerDisputesPage})));
+const SellerDisputeFormPage = lazy(() => import('@/modules/admin/sellers/routes').then((module) => ({default:module.SellerDisputeFormPage})));
+const SellerDisputeDetailsPage = lazy(() => import('@/modules/admin/sellers/routes').then((module) => ({default:module.SellerDisputeDetailsPage})));
+const SellerReportsPage = lazy(() => import('@/modules/admin/sellers/routes').then((module) => ({default:module.SellerReportsPage})));
+const SellerSettingsPage = lazy(() => import('@/modules/admin/sellers/routes').then((module) => ({default:module.SellerSettingsPage})));
 const ProfilePage = lazy(() => import('@/modules/admin/profile/ProfilePage'));
 const CategoriesPage = lazy(() =>
   import('@/modules/admin/categories').then(({ CategoriesPage }) => ({ default: CategoriesPage })),
@@ -291,6 +316,40 @@ export const router = createBrowserRouter([
               { path: 'staff/:id', element: <WarehouseStaffDetailsPage /> },
               { path: 'reports', element: <WarehouseReportsPage /> },
               { path: 'settings', element: <WarehouseSettingsPage /> },
+            ],
+          },
+          {
+            path: 'sellers',
+            element: <Outlet />,
+            children: [
+              { index: true, element: <Navigate to="overview" replace /> },
+              { path: 'overview', element: <SellerOverviewPage /> },
+              { path: 'list', element: <SellersListPage /> },
+              { path: 'list/create', element: <SellerFormPage /> },
+              { path: 'list/:id/edit', element: <SellerFormPage /> },
+              { path: 'list/:id', element: <SellerDetailsPage /> },
+              { path: 'applications', element: <SellerApplicationsPage /> },
+              { path: 'applications/:id', element: <SellerApplicationDetailsPage /> },
+              { path: 'verification', element: <SellerVerificationPage /> },
+              { path: 'verification/:id', element: <SellerVerificationDetailsPage /> },
+              { path: 'stores', element: <SellerStoresPage /> },
+              { path: 'stores/:id/edit', element: <SellerStoreEditPage /> },
+              { path: 'stores/:id', element: <SellerStoreDetailsPage /> },
+              { path: 'products', element: <SellerProductsPage /> },
+              { path: 'inventory', element: <SellerInventoryPage /> },
+              { path: 'commissions', element: <SellerCommissionsPage /> },
+              { path: 'commissions/create', element: <SellerCommissionFormPage /> },
+              { path: 'commissions/:id/edit', element: <SellerCommissionFormPage /> },
+              { path: 'commissions/:id', element: <SellerCommissionDetailsPage /> },
+              { path: 'settlements', element: <SellerSettlementsPage /> },
+              { path: 'settlements/:id', element: <SellerSettlementDetailsPage /> },
+              { path: 'performance', element: <SellerPerformancePage /> },
+              { path: 'performance/:id', element: <SellerPerformanceDetailsPage /> },
+              { path: 'disputes', element: <SellerDisputesPage /> },
+              { path: 'disputes/create', element: <SellerDisputeFormPage /> },
+              { path: 'disputes/:id', element: <SellerDisputeDetailsPage /> },
+              { path: 'reports', element: <SellerReportsPage /> },
+              { path: 'settings', element: <SellerSettingsPage /> },
             ],
           },
           ...adminPages
