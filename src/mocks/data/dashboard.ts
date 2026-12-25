@@ -20,6 +20,8 @@ import {
   sellers,
   supportSubjects,
 } from './catalog';
+import { allProducts, productSummary } from './products';
+import { productRepositoryRevision } from './product-read';
 
 type OrderRecord = Order & {
   productIndex: number;
@@ -159,7 +161,7 @@ export function getDashboardData(range: DateRange): DashboardSections | null {
   const historyStart = String(year - 2) + '-01-01';
   if (range.to < historyStart) return null;
 
-  const key = historyStart + '/' + range.from + '/' + range.to;
+  const key = historyStart + '/' + range.from + '/' + range.to + '/' + productRepositoryRevision();
   if (cached?.key === key) return cached.data;
 
   const days = getDays(range, historyStart);
@@ -177,6 +179,9 @@ export function getDashboardData(range: DateRange): DashboardSections | null {
       },
     ]),
   ) as DashboardSections['summary'];
+  summary.products.value = productSummary().total;
+  summary.products.trend = [...summary.products.trend.slice(1), summary.products.value];
+  const catalogProducts = allProducts();
 
   const allOrders = days.flatMap((day) => day.orders);
   const recent = allOrders.slice().reverse();
@@ -267,9 +272,21 @@ export function getDashboardData(range: DateRange): DashboardSections | null {
     })),
     'top-products': topProducts.sort((a, b) => b.units - a.units).slice(0, 5),
     'top-sellers': topSellers.sort((a, b) => b.sales - a.sales).slice(0, 5),
-    'inventory-alerts': stock
-      .filter((p): p is DashboardSections['inventory-alerts'][number] => p.status !== 'In stock')
-      .sort((a, b) => a.stock - b.stock),
+    'inventory-alerts': catalogProducts
+      .flatMap((product) =>
+        product.skus
+          .filter((sku) => (sku.stockQuantity ?? 0) <= sku.lowStockThreshold)
+          .map((sku) => ({
+            name: product.name,
+            sku: sku.code,
+            stock: sku.stockQuantity ?? 0,
+            threshold: sku.lowStockThreshold,
+            status:
+              (sku.stockQuantity ?? 0) === 0 ? ('Out of stock' as const) : ('Low stock' as const),
+          })),
+      )
+      .sort((a, b) => a.stock - b.stock)
+      .slice(0, 12),
     'recent-activities': [
       {
         id: 'a1',
@@ -295,9 +312,11 @@ export function getDashboardData(range: DateRange): DashboardSections | null {
       {
         id: 'a4',
         kind: 'product',
-        title: 'Product added',
-        description: approvalProducts[actionOffset] + ' submitted for review',
-        date: range.to,
+        title: catalogProducts[0] ? 'Product catalog updated' : 'Product added',
+        description: catalogProducts[0]
+          ? catalogProducts[0].name + ' · ' + catalogProducts.length + ' catalog records'
+          : approvalProducts[actionOffset] + ' submitted for review',
+        date: catalogProducts[0]?.updatedAt.slice(0, 10) ?? range.to,
       },
       {
         id: 'a5',
@@ -333,8 +352,18 @@ export function getDashboardData(range: DateRange): DashboardSections | null {
       {
         key: 'products',
         title: 'Pending product approvals',
-        count: 3 + actionOffset,
-        items: samples(approvalProducts, 'PRD-', 'Listing awaiting review', 3 + actionOffset),
+        count: productSummary().pending,
+        items: catalogProducts
+          .filter(
+            (product) =>
+              product.approval === 'pending-review' || product.approval === 'under-review',
+          )
+          .slice(0, 5)
+          .map((product) => ({
+            id: product.id,
+            title: product.name,
+            detail: product.sellerStore + ' · ' + product.categoryName,
+          })),
       },
       {
         key: 'support',

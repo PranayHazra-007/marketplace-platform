@@ -43,7 +43,7 @@ export const adminNavigation: NavGroup[] = [
     label: 'Catalog',
     icon: Boxes,
     items: [
-      { label: 'Products', slug: 'products', icon: Package },
+      { label: 'Products', slug: 'products', icon: Package, implemented: true },
       { label: 'Categories', slug: 'categories', icon: ListTree, implemented: true },
       { label: 'Brands', slug: 'brands', icon: Tag, implemented: true },
       {
@@ -124,6 +124,12 @@ export const adminPages = [
 ];
 
 const catalogSubpages = [
+  ['/admin/products/create', 'Add product', 'Products', '/admin/products'],
+  ['/admin/products/approvals', 'Product approvals', 'Products', '/admin/products'],
+  ['/admin/products/import', 'Bulk import & export', 'Products', '/admin/products'],
+  ['/admin/products/:id/edit', 'Edit product', 'Products', '/admin/products'],
+  ['/admin/products/:id/preview', 'Product preview', 'Products', '/admin/products'],
+  ['/admin/products/:id', 'Product details', 'Products', '/admin/products'],
   ['/admin/attributes/create', 'Create attribute', 'Attributes & Variants', '/admin/attributes'],
   ['/admin/attributes/groups', 'Attribute groups', 'Attributes & Variants', '/admin/attributes'],
   ['/admin/attributes/groups/create', 'Create group', 'Attributes & Variants', '/admin/attributes'],

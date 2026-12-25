@@ -14,6 +14,7 @@ import {
 import { products, sellers } from './catalog';
 import { readCategories } from './categories';
 import { accessBrandRecords } from './brand-storage';
+import { readPersistedProductRecords } from './product-read';
 
 const seeds = [
   [
@@ -130,6 +131,8 @@ function seedBrands(): BrandRecord[] {
   });
 }
 
+export const seedBrandRecords = () => seedBrands();
+
 export class BrandRuleError extends Error {
   constructor(
     message: string,
@@ -148,10 +151,23 @@ function getBrand<T extends BrandRecord>(records: T[], id: string) {
 
 function deriveBrands(records: BrandRecord[]): Brand[] {
   const categories = new Map(readCategories().map(({ id, name }) => [id, name]));
-  const relationships = products.flatMap((product, index) => {
-    const relation = brandBySku[product.sku];
-    return relation ? [{ ...relation, seller: sellers[index]?.store }] : [];
-  });
+  const persisted = readPersistedProductRecords();
+  const relationships = persisted
+    ? persisted.flatMap((product) =>
+        product.brandId
+          ? [
+              {
+                brandId: product.brandId,
+                active: product.publication === 'published',
+                seller: product.sellerId,
+              },
+            ]
+          : [],
+      )
+    : products.flatMap((product, index) => {
+        const relation = brandBySku[product.sku];
+        return relation ? [{ ...relation, seller: sellers[index]?.store }] : [];
+      });
   return records.map((brand) => {
     const associations = brand.categoryIds.flatMap((id) => {
       const name = categories.get(id);

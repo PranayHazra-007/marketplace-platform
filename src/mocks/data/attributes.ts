@@ -25,7 +25,8 @@ import type {
   RecordMeta,
 } from '@/modules/admin/attributes/types';
 import { deriveCategories, readCategories } from './categories';
-import { productAttributeReferences } from './catalog';
+import { productAttributeReferences as persistedAttributeReferences } from './product-read';
+import { productAttributeReferences as fixtureAttributeReferences } from './catalog';
 import { seedAttributes } from './attribute-seed';
 
 const storage = 'commerce-admin-attributes-v1';
@@ -88,7 +89,8 @@ function check<T>(
   throw new AttributeRuleError(issue.message, 400, issue.path.map(String).join('.'));
 }
 const references = (id: string) =>
-  productAttributeReferences.filter((item) => item.attributeId === id);
+  persistedAttributeReferences(id) ??
+  fixtureAttributeReferences.filter((item) => item.attributeId === id);
 const eligibleValues = (state: State, id: string) =>
   state.values.filter((value) => value.attributeId === id && value.active);
 export const getValues = (state: State, id: string) =>

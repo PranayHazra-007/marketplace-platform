@@ -1,4 +1,5 @@
 import { categories, products } from './catalog';
+import { readPersistedProductRecords } from './product-read';
 import { maxCategoryDepth } from '@/modules/admin/categories/constants';
 import { categoryRecordSchema } from '@/modules/admin/categories/schemas/category';
 import { initialCategory, makeSlug } from '@/modules/admin/categories/utils/categories';
@@ -115,12 +116,18 @@ export function deriveCategories(records: CategoryRecord[]): Category[] {
   const lookup = new Map(records.map((record) => [record.id, record]));
   const productCounts = new Map<string, number>();
   const childCounts = new Map<string, number>();
-  for (const product of products) {
-    const assigned = productCategoryBySku[product.sku];
-    let id = idFor(assigned ?? makeSlug(categories[product.category]));
-    if (!lookup.has(id)) id = idFor(makeSlug(categories[product.category]));
-    productCounts.set(id, (productCounts.get(id) ?? 0) + 1);
-  }
+  const persisted = readPersistedProductRecords();
+  if (persisted) {
+    for (const product of persisted)
+      if (product.categoryId && lookup.has(product.categoryId))
+        productCounts.set(product.categoryId, (productCounts.get(product.categoryId) ?? 0) + 1);
+  } else
+    for (const product of products) {
+      const assigned = productCategoryBySku[product.sku];
+      let id = idFor(assigned ?? makeSlug(categories[product.category]));
+      if (!lookup.has(id)) id = idFor(makeSlug(categories[product.category]));
+      productCounts.set(id, (productCounts.get(id) ?? 0) + 1);
+    }
   for (const { parentId } of records) {
     if (parentId) childCounts.set(parentId, (childCounts.get(parentId) ?? 0) + 1);
   }

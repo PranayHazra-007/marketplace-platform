@@ -10,6 +10,34 @@ import { HomeRedirect } from '@/routes/HomeRedirect';
 const LoginPage = lazy(() => import('@/modules/admin/auth/pages/LoginPage'));
 const AuthLayout = lazy(() => import('@/layouts/auth/AuthLayout'));
 const DashboardPage = lazy(() => import('@/modules/admin/dashboard'));
+const ProductsPage = lazy(() =>
+  import('@/modules/admin/products').then(({ ProductsPage }) => ({ default: ProductsPage })),
+);
+const ProductEditorPage = lazy(() =>
+  import('@/modules/admin/products').then(({ ProductEditorPage }) => ({
+    default: ProductEditorPage,
+  })),
+);
+const ProductDetailsPage = lazy(() =>
+  import('@/modules/admin/products').then(({ ProductDetailsPage }) => ({
+    default: ProductDetailsPage,
+  })),
+);
+const ProductPreviewPage = lazy(() =>
+  import('@/modules/admin/products').then(({ ProductPreviewPage }) => ({
+    default: ProductPreviewPage,
+  })),
+);
+const ProductApprovalsPage = lazy(() =>
+  import('@/modules/admin/products').then(({ ProductApprovalsPage }) => ({
+    default: ProductApprovalsPage,
+  })),
+);
+const ProductImportPage = lazy(() =>
+  import('@/modules/admin/products').then(({ ProductImportPage }) => ({
+    default: ProductImportPage,
+  })),
+);
 const ProfilePage = lazy(() => import('@/modules/admin/profile/ProfilePage'));
 const CategoriesPage = lazy(() =>
   import('@/modules/admin/categories').then(({ CategoriesPage }) => ({ default: CategoriesPage })),
@@ -103,6 +131,18 @@ export const router = createBrowserRouter([
           { index: true, element: <Navigate to="dashboard" replace /> },
           { path: 'dashboard', element: <DashboardPage /> },
           { path: adminProfilePage.slug, element: <ProfilePage /> },
+          {
+            path: 'products',
+            children: [
+              { index: true, element: <ProductsPage /> },
+              { path: 'create', element: <ProductEditorPage /> },
+              { path: 'approvals', element: <ProductApprovalsPage /> },
+              { path: 'import', element: <ProductImportPage /> },
+              { path: ':id/edit', element: <ProductEditorPage /> },
+              { path: ':id/preview', element: <ProductPreviewPage /> },
+              { path: ':id', element: <ProductDetailsPage /> },
+            ],
+          },
           {
             path: 'categories',
             children: [

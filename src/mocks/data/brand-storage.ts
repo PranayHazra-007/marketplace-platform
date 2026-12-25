@@ -3,6 +3,24 @@ import type { BrandRecord } from '@/modules/admin/brands/types';
 const database = 'commerce-admin-demo-brands';
 const storeName = 'brands';
 const collectionKey = 'collection';
+const snapshotKey = 'commerce-admin-brands-snapshot-v1';
+
+export function readBrandSnapshot(): BrandRecord[] | null {
+  try {
+    const value = localStorage.getItem(snapshotKey);
+    return value ? (JSON.parse(value) as BrandRecord[]) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeSnapshot(records: BrandRecord[]) {
+  try {
+    localStorage.setItem(snapshotKey, JSON.stringify(records));
+  } catch {
+    // IndexedDB remains authoritative if this convenience snapshot cannot be stored.
+  }
+}
 
 function openDatabase() {
   return new Promise<IDBDatabase>((resolve, reject) => {
@@ -35,9 +53,13 @@ export async function accessBrandRecords<T>(
       request.onsuccess = () => {
         try {
           const current: BrandRecord[] = request.result ?? seed();
+          writeSnapshot(current);
           const result = read(current);
           value = result.value;
-          if (result.records) store.put(result.records, collectionKey);
+          if (result.records) {
+            store.put(result.records, collectionKey);
+            writeSnapshot(result.records);
+          }
         } catch (error) {
           failure = error;
           transaction.abort();
