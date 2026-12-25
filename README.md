@@ -1,6 +1,6 @@
 # Commerce Admin
 
-Commerce Admin is the Phase 1 frontend for a multi-vendor marketplace. It includes Super Admin sign-in, the responsive admin shell, and a dashboard backed by a local mock API. The sidebar maps the future admin modules to a shared Coming Soon page.
+Commerce Admin is the admin frontend for a multi-vendor marketplace. It includes Super Admin sign-in, the responsive admin shell, and a dashboard and Category Management module backed by a local mock API. The sidebar maps the future admin modules to a shared Coming Soon page.
 
 ## Run locally
 
@@ -145,6 +145,14 @@ npm run format:check
 npm run build
 ```
 
+## Category Management
+
+Open Categories in the Catalog sidebar. The protected routes are the category listing, `/admin/categories/create`, `/admin/categories/:id`, and `/admin/categories/:id/edit`.
+
+The development API uses `/api/admin/categories` for list and create, `/summary` and `/tree` for overview data, and `/:id` for details, edit and delete. Update status at `/:id/status` and send bulk changes to `/bulk-actions`.
+
+Set `VITE_CATEGORY_MAX_DEPTH` in the local environment to configure the hierarchy limit. It defaults to four levels, counting roots as level one. Product counts use direct assignments from the existing catalog fixtures. An inactive ancestor hides a branch from effective storefront visibility. Deletion fails for categories with assigned products or direct children, and bulk deletion is atomic. Category records and uploaded images persist in the current browser through MSW.
+
 ## Scope and roadmap
 
 Phase 1 covers the frontend foundation, the Super Admin demo, shared admin navigation and controls, and dashboard reporting and previews. Future phases will implement admin business modules individually, then the seller, delivery, and customer interfaces. Backend integration and production authentication follow the frontend work.
@@ -158,6 +166,8 @@ The local product atlas in `src/assets/images/product-thumbnails.png` was create
 >  
 >  
 > Use **My profile** in the account menu to update your display name, phone number, bio, status message, and profile photo. JPG, PNG, and WebP uploads up to 5 MB are resized in the browser and saved with the other profile changes. The profile is stored by account in the current browser across sign-outs. Sign-in email, account role, and account access status come from the demo authentication configuration.
-#   m a r k e t p l a c e - p l a t f o r m  
- #   m a r k e t p l a c e - p l a t f o r m  
- 
+> #   m a r k e t p l a c e - p l a t f o r m 
+>  
+>  #   m a r k e t p l a c e - p l a t f o r m 
+>  
+>  

@@ -11,6 +11,19 @@ const LoginPage = lazy(() => import('@/modules/admin/auth/pages/LoginPage'));
 const AuthLayout = lazy(() => import('@/layouts/auth/AuthLayout'));
 const DashboardPage = lazy(() => import('@/modules/admin/dashboard'));
 const ProfilePage = lazy(() => import('@/modules/admin/profile/ProfilePage'));
+const CategoriesPage = lazy(() =>
+  import('@/modules/admin/categories').then(({ CategoriesPage }) => ({ default: CategoriesPage })),
+);
+const CategoryEditorPage = lazy(() =>
+  import('@/modules/admin/categories').then(({ CategoryEditorPage }) => ({
+    default: CategoryEditorPage,
+  })),
+);
+const CategoryDetailsPage = lazy(() =>
+  import('@/modules/admin/categories').then(({ CategoryDetailsPage }) => ({
+    default: CategoryDetailsPage,
+  })),
+);
 const ComingSoon = lazy(() => import('@/components/common/ComingSoon'));
 const RouteMessage = lazy(() => import('@/routes/RouteMessage'));
 
@@ -47,6 +60,15 @@ export const router = createBrowserRouter([
           { index: true, element: <Navigate to="dashboard" replace /> },
           { path: 'dashboard', element: <DashboardPage /> },
           { path: adminProfilePage.slug, element: <ProfilePage /> },
+          {
+            path: 'categories',
+            children: [
+              { index: true, element: <CategoriesPage /> },
+              { path: 'create', element: <CategoryEditorPage /> },
+              { path: ':id', element: <CategoryDetailsPage /> },
+              { path: ':id/edit', element: <CategoryEditorPage /> },
+            ],
+          },
           ...adminPages
             .filter((page) => !page.implemented)
             .map((page) => ({

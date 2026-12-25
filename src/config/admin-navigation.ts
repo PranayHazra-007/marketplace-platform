@@ -1,3 +1,4 @@
+import { matchPath } from 'react-router-dom';
 import {
   Archive,
   BadgePercent,
@@ -43,7 +44,7 @@ export const adminNavigation: NavGroup[] = [
     icon: Boxes,
     items: [
       { label: 'Products', slug: 'products', icon: Package },
-      { label: 'Categories', slug: 'categories', icon: ListTree },
+      { label: 'Categories', slug: 'categories', icon: ListTree, implemented: true },
       { label: 'Brands', slug: 'brands', icon: Tag },
       { label: 'Attributes & Variants', slug: 'attributes', icon: SlidersHorizontal },
       { label: 'Inventory', slug: 'inventory', icon: Archive },
@@ -116,3 +117,21 @@ export const adminPages = [
   ),
   adminProfilePage,
 ];
+
+const categorySubpages = [
+  ['/admin/categories/create', 'Create category'],
+  ['/admin/categories/:id/edit', 'Edit category'],
+  ['/admin/categories/:id', 'Category details'],
+] as const;
+
+export function getAdminPage(pathname: string) {
+  const page = adminPages.find((entry) => entry.path === pathname);
+  if (page) return { group: page.group, label: page.label };
+  const categoryPage = categorySubpages.find(([pattern]) => matchPath(pattern, pathname));
+  if (categoryPage)
+    return {
+      group: 'Catalog',
+      label: categoryPage[1],
+      parent: { path: '/admin/categories', label: 'Categories' },
+    };
+}

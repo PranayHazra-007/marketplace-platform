@@ -4,6 +4,8 @@ const tones: Record<string, string> = {
   Delivered: 'green',
   Paid: 'green',
   Active: 'green',
+  Inactive: 'neutral',
+  Featured: 'violet',
   'In stock': 'green',
   Pending: 'amber',
   'Awaiting payment': 'amber',

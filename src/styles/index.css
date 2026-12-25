@@ -2,6 +2,7 @@
 @import './layout.css';
 @import './dashboard.css';
 @import './auth.css';
+@import '../modules/admin/categories/categories.css';
 @import '../modules/admin/profile/profile.css';
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));

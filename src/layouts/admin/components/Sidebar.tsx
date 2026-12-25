@@ -35,7 +35,10 @@ export function Sidebar({
       )}
       <nav className="sidebar-nav" aria-label="Admin navigation">
         {adminNavigation.map(({ label, icon: GroupIcon, items }, index) => {
-          const current = items.some((entry) => '/admin/' + entry.slug === pathname);
+          const current = items.some(({ slug }) => {
+            const path = '/admin/' + slug;
+            return pathname === path || pathname.startsWith(path + '/');
+          });
           if (collapsed && items.length > 1) {
             return (
               <Dropdown.Root key={label}>
