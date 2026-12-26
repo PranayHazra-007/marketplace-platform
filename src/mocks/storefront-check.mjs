@@ -166,7 +166,19 @@ try {
     assert.equal((await subscribe('demo@example.test')).status, 200);
     assert.equal((await subscribe('DEMO@example.test')).status, 409);
     client.setQueryData(['storefront', 'home', 'guest', 'desktop'], homeResponse);
-    const Catalog = (await load('modules/customer/pages/Catalog.tsx')).default;
+    const Catalog = (await load('modules/customer/catalog/Directory.tsx')).default;
+    const Listing = (await load('modules/customer/catalog/Listing.tsx')).default;
+    const directory = await (await fetch(base + 'storefront/catalog/directory')).json();
+    client.setQueryData(['storefront', 'directory'], directory);
+    const firstPage = await (await fetch(base + 'storefront/catalog/listing')).json();
+    client.setQueryData(['storefront', 'listing', {}, undefined, ''], firstPage);
+    assert.equal(firstPage.total, products.length);
+    assert(
+      !JSON.stringify(firstPage).match(
+        /costMinor|customerId|sellerId|warehouse|commission|internalNotes|rejectionReason/,
+      ),
+    );
+
     const { NotFound, ServiceUnavailable, PageSkeleton } = await load(
       'modules/customer/components/feedback.tsx',
     );
@@ -189,7 +201,14 @@ try {
             children: [
               {
                 path: path.slice(1),
-                element: mode === 'home' ? h(Home) : mode ? h(Catalog, { mode }) : h(NotFound),
+                element:
+                  mode === 'home'
+                    ? h(Home)
+                    : mode === 'products'
+                      ? h(Listing, { mode })
+                      : mode
+                        ? h(Catalog, { mode })
+                        : h(NotFound),
               },
             ],
           },
@@ -221,6 +240,10 @@ try {
       assert(home.includes(content), content);
     assert(render('/', 'home').includes('Product spotlight'));
     assert(render('/categories', 'categories').includes('All categories'));
+    assert(render('/brands', 'brands').includes('All brands'));
+    assert(render('/products', 'products').includes(products[0].name));
+    assert(home.includes('/brand/') && home.includes('/products?collection='));
+
     assert(render('/oops').includes('Page not found'));
     assert(renderToStaticMarkup(h(ServiceUnavailable)).includes('Try again'));
     assert(renderToStaticMarkup(h(PageSkeleton)).includes('Loading'));

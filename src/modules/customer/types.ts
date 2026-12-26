@@ -6,7 +6,15 @@ export type Config = {
   locale: string;
   timeZone: string;
 };
-export type Category = {
+export type Metadata = {
+  description?: string;
+  metaTitle?: string;
+  metaDescription?: string;
+  count?: number;
+  featured?: boolean;
+  banner?: string | null;
+};
+export type Category = Metadata & {
   slug: string;
   name: string;
   image: string | null;
@@ -14,8 +22,10 @@ export type Category = {
   featured?: boolean;
   children: Category[];
 };
-export type Brand = { slug: string; name: string; logo: string | null };
+export type Brand = Metadata & { slug: string; name: string; logo: string | null };
 export type Product = {
+  summary?: string;
+  specs?: string[];
   slug: string;
   name: string;
   category: string;

@@ -253,6 +253,7 @@ export function Header({
             >
               <nav aria-label="Mobile menu">
                 <Link to="/">Home</Link>
+                <Link to="/brands">Brands</Link>
                 <Link to="/products">All products</Link>
                 <Link to="/categories">All categories</Link>
                 {items.map((c) => (
@@ -313,6 +314,7 @@ export function Header({
               </Link>
             );
           })}
+          <Link to="/brands">Brands</Link>
           <Link to="/products">All products</Link>
         </nav>
       </Container>

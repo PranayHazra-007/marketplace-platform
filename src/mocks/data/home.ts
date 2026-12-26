@@ -14,7 +14,7 @@ import { brands, products, publicSources } from './storefront';
 import { allProducts } from './products';
 import { todayKey, shiftDay } from '@/modules/admin/dashboard/utils/dates';
 
-function sales(customer?: string) {
+export function sales(customer?: string) {
   const lines: { date: string; id: string; units: number; mine: boolean }[] = [];
   for (const r of customerData().orders)
     if (!r.managed && r.status === 'Delivered' && !r.refund)
@@ -59,6 +59,20 @@ export function dealItems(pool: Product[], offer: Campaign) {
     return [{ ...p, min: price, max: price, mrp: p.mrp && p.mrp > p.min ? p.mrp : p.min }];
   });
 }
+export function salesTotals(rows: ReturnType<typeof sales>, days: number, day = todayKey()) {
+  const from = shiftDay(day, 1 - days),
+    totals = new Map<string, number>();
+  for (const x of rows)
+    if (x.date >= from && x.date <= day) totals.set(x.id, (totals.get(x.id) || 0) + x.units);
+  return totals;
+}
+export function isArrival(p: Product, now = Date.now(), days = 30) {
+  return (
+    !!p.publishedAt &&
+    Date.parse(p.publishedAt) <= now &&
+    Date.parse(p.publishedAt) >= now - days * 86400000
+  );
+}
 export async function homepage(
   customer?: string,
   history: string[] = [],
@@ -79,10 +93,7 @@ export async function homepage(
   let rows: ReturnType<typeof sales> | undefined;
   const sold = () => (rows ??= sales(customer));
   const rank = (items: Product[], days: number) => {
-    const from = shiftDay(day, 1 - days),
-      totals = new Map<string, number>();
-    for (const x of sold())
-      if (x.date >= from && x.date <= day) totals.set(x.id, (totals.get(x.id) || 0) + x.units);
+    const totals = salesTotals(sold(), days, day);
     const count = (p: Product) => totals.get(records.get(p.slug)!.id) || 0;
     return items.filter(count).sort((a, b) => count(b) - count(a));
   };
@@ -156,12 +167,7 @@ export async function homepage(
           break;
         case 'arrivals':
           list = items
-            .filter(
-              (p) =>
-                p.publishedAt &&
-                Date.parse(p.publishedAt) <= now &&
-                Date.parse(p.publishedAt) >= now - (s.days ?? 30) * 86400000,
-            )
+            .filter((p) => isArrival(p, now, s.days))
             .sort((a, b) => Date.parse(b.publishedAt!) - Date.parse(a.publishedAt!));
           break;
         case 'recommended': {

@@ -6,6 +6,8 @@ import { NotFound, ServiceUnavailable, PageSkeleton } from './components/feedbac
 import Placeholder from './pages/Placeholder';
 const Storefront = lazy(() => import('./layouts/StorefrontLayout'));
 const Home = lazy(() => import('./home/HomePage'));
+const Directory = lazy(() => import('./catalog/Directory'));
+const Listing = lazy(() => import('./catalog/Listing'));
 const Catalog = lazy(() => import('./pages/Catalog'));
 function planned(layout: string, paths: string[]): RouteObject[] {
   return paths.map((path) => {
@@ -31,12 +33,28 @@ export const storefrontRoutes: RouteObject = {
   ),
   errorElement: <ServiceUnavailable />,
   children: [
-    ...['', 'categories', 'category/:slug', 'products', 'product/:slug'].map((path) => {
+    ...[
+      '',
+      'categories',
+      'category/:slug',
+      'brands',
+      'brand/:slug',
+      'products',
+      'product/:slug',
+    ].map((path) => {
       const mode = path.split('/')[0] || 'home';
       return {
         path,
         handle: { title: mode.charAt(0).toUpperCase() + mode.slice(1), layout: 'public' },
-        element: path ? <Catalog mode={mode} /> : <Home />,
+        element: !path ? (
+          <Home />
+        ) : mode === 'product' ? (
+          <Catalog />
+        ) : mode === 'categories' || mode === 'brands' ? (
+          <Directory mode={mode} />
+        ) : (
+          <Listing mode={mode} />
+        ),
       };
     }),
     ...planned('public', [

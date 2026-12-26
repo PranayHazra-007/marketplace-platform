@@ -115,6 +115,14 @@ export function Section({
     );
   let content: ReactNode,
     cta = b.cta;
+  if (b.kind === 'brands') cta ??= { title: 'All brands', to: '/brands' };
+  const destination = new Map([
+    ['trending', b.title === 'Featured products' ? 'featured' : 'trending'],
+    ['arrivals', 'new-arrivals'],
+    ['best', 'best-sellers'],
+    ['deals', 'deals'],
+  ]).get(b.kind);
+  if (destination) cta ??= { title: 'View all', to: '/products?collection=' + destination };
   if (b.kind === 'categories') {
     const list = (
       b.selection
@@ -149,10 +157,10 @@ export function Section({
     content = (
       <div className="hp-brands">
         {b.brands.map((x) => (
-          <div key={x.slug}>
+          <Link to={'/brand/' + x.slug} key={x.slug}>
             {x.logo && <img loading="lazy" alt="" src={x.logo} />}
             {x.name}
-          </div>
+          </Link>
         ))}
       </div>
     );

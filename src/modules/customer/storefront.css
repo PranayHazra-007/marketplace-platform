@@ -791,3 +791,30 @@
     animation: none !important;
   }
 }
+
+.hp-image {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1;
+  border-radius: var(--radius);
+  margin-bottom: 6px;
+}
+.hp-image > span[aria-hidden] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.hp-image b {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 4px 10px;
+  border-radius: 32px;
+  font-size: 12px;
+  background: white;
+  color: var(--pine);
+}
+.sf-product a:hover .hp-image > span[aria-hidden],
+.sf-product a:focus-visible .hp-image > span[aria-hidden] {
+  opacity: 1;
+}

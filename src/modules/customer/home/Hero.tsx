@@ -6,7 +6,7 @@ import type { Config, LinkItem } from '../types';
 import { ProductImage, PriceDisplay } from '../components/cards';
 export function Action({ link }: { link?: LinkItem }) {
   return link &&
-    /^\/(?:categories|products|(?:product|category)\/[\w-]+|login|register|account)?$/.test(
+    /^\/(?:categories|brands|products(?:\?collection=(?:best-sellers|trending|featured|new-arrivals|deals))?|(?:product|category|brand)\/[\w-]+|login|register|account)?$/.test(
       link.to,
     ) ? (
     <Link className="sf-button" to={link.to}>

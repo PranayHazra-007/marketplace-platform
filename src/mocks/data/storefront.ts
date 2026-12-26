@@ -3,25 +3,49 @@ import { flatten, type Category, type Product, type StoreData } from '@/modules/
 import { listBrands, seedBrandRecords } from './brands';
 import { readBrandSnapshot } from './brand-storage';
 import { deriveCategories, readCategories } from './categories';
+import { categoryConfiguration, readAttributeState } from './attributes';
 import { catalog } from './order-catalog';
 import { allProducts } from './products';
 
 // Explicit public projections. Never serialize administrative objects or order choices.
+// Ignore malformed branches without repairing or overwriting the admin repository.
+function reachableCategories() {
+  const records = readCategories();
+  const byId = new Map(records.map((c) => [c.id, c]));
+  return deriveCategories(
+    records.filter((c) => {
+      const visited = new Set([c.id]);
+      let parent = c.parentId;
+      while (parent) {
+        const node = byId.get(parent);
+        if (!node || visited.has(parent)) return false;
+        visited.add(parent);
+        parent = node.parentId;
+      }
+      return true;
+    }),
+  );
+}
 function tree() {
-  const visible = deriveCategories(readCategories())
+  const visible = reachableCategories()
     .filter((x) => x.storefrontVisible)
     .sort((a, b) => a.displayOrder - b.displayOrder || a.name.localeCompare(b.name));
   function branch(parent: string | null): Category[] {
     return visible
       .filter((x) => x.parentId === parent)
-      .map(({ id, name, slug, image, icon, featured }) => ({
-        name,
-        slug,
-        image,
-        icon,
-        featured,
-        children: branch(id),
-      }));
+      .map(
+        ({ id, name, slug, image, icon, featured, description, metaTitle, metaDescription }) => ({
+          name,
+          slug,
+          image,
+          icon,
+          featured,
+          description,
+          metaTitle,
+          metaDescription,
+          children: branch(id),
+        }),
+      );
   }
   return branch(null);
 }
@@ -32,17 +56,50 @@ export async function brands() {
       : await listBrands();
   return records.filter((b) => b.active).sort((a, b) => a.displayOrder - b.displayOrder);
 }
-export async function products(active?: Awaited<ReturnType<typeof brands>>) {
+export async function catalogRows(active?: Awaited<ReturnType<typeof brands>>) {
   const enabled = active ?? (await brands()),
-    categories = deriveCategories(readCategories()).filter((c) => c.storefrontVisible);
-  const choices = catalog();
-  const results: Product[] = [];
+    categories = reachableCategories().filter((c) => c.storefrontVisible);
+  const choices = catalog(),
+    state = readAttributeState();
+  const configs = new Map<string, ReturnType<typeof categoryConfiguration>>();
+  const results: {
+    product: Product;
+    effective: ReturnType<typeof categoryConfiguration>['effective'];
+    record: ReturnType<typeof allProducts>[number];
+    items: typeof choices;
+    brandSlug: string;
+  }[] = [];
   for (const p of allProducts().sort((a, b) => Number(b.featured) - Number(a.featured))) {
     const category = categories.find((c) => c.id === p.categoryId),
       brand = enabled.find((b) => b.id === p.brandId);
     if (!category || (p.brandId && !brand)) continue;
+    if (!configs.has(category.id))
+      configs.set(category.id, categoryConfiguration(state, category.id, categories));
+    const effective = configs.get(category.id)!.effective;
+    const valid = new Set(
+      p.skus
+        .filter(
+          (s) =>
+            p.type === 'simple' ||
+            (p.variantAttributeIds.length > 0 &&
+              Object.keys(s.combination).length === p.variantAttributeIds.length &&
+              p.variantAttributeIds.every((id) =>
+                effective.some(
+                  (a) =>
+                    a.attribute.id === id &&
+                    a.flags.variant &&
+                    a.group?.active !== false &&
+                    a.values.some((v) => v.id === s.combination[id]),
+                ),
+              )),
+        )
+        .map((s) => s.id),
+    );
     const items = choices
-      .filter((x) => x.productId === p.id && x.sites.some((site) => site.available > 0))
+      .filter(
+        (x) =>
+          x.productId === p.id && valid.has(x.skuId) && x.sites.some((site) => site.available > 0),
+      )
       .sort((a, b) => a.price - b.price);
     const first = items[0];
     if (!first) continue;
@@ -50,31 +107,41 @@ export async function products(active?: Awaited<ReturnType<typeof brands>>) {
     const media = p.media.find((m) => m.src === first.image);
     const max = items[items.length - 1].price;
     results.push({
-      name: p.name,
-      slug: p.slug,
-      category: category.name,
-      categorySlug: category.slug,
-      brand: brand?.name ?? '',
-      store: first.store,
-      image: first.image,
-      alt: media?.alt || p.name,
-      art: p.id === 'product-classic-cotton-tee' ? 9 : first.index,
-      min: first.price,
-      max,
-      mrp:
-        max === first.price &&
-        items.every((x) => p.skus.find((s) => s.id === x.skuId)?.mrpMinor === sku.mrpMinor)
-          ? sku.mrpMinor
-          : null,
-      secondary: p.media.find((m) => m.src !== first.image)?.src ?? '',
-      featured: p.featured,
-      publishedAt: p.publishedAt,
-      variants: p.type === 'variable' ? items.length : 0,
-      rating: null,
-      available: true,
+      effective,
+      record: p,
+      items,
+      brandSlug: brand?.slug ?? '',
+      product: {
+        name: p.name,
+        slug: p.slug,
+        category: category.name,
+        categorySlug: category.slug,
+        brand: brand?.name ?? '',
+        store: first.store,
+        image: first.image,
+        alt: media?.alt || p.name,
+        art: p.id === 'product-classic-cotton-tee' ? 9 : first.index,
+        min: first.price,
+        max,
+        mrp:
+          max === first.price &&
+          items.every((x) => p.skus.find((s) => s.id === x.skuId)?.mrpMinor === sku.mrpMinor)
+            ? sku.mrpMinor
+            : null,
+        secondary: p.media.find((m) => m.src !== first.image)?.src ?? '',
+        featured: p.featured,
+        publishedAt: p.publishedAt,
+        variants: p.type === 'variable' ? items.length : 0,
+        rating: null,
+        available: true,
+        summary: p.shortDescription,
+      },
     });
   }
   return results;
+}
+export async function products(active?: Awaited<ReturnType<typeof brands>>) {
+  return (await catalogRows(active)).map((row) => row.product);
 }
 export const publicSources: { [K in keyof StoreData]: () => StoreData[K] | Promise<StoreData[K]> } =
   {

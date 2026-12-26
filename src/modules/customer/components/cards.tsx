@@ -84,12 +84,14 @@ export function StockBadge({ available }: { available: boolean }) {
 export function ProductCard({
   p,
   config,
+  detailed,
   isNew,
   wishlist,
   cart,
 }: {
   p: Product;
   config: Config;
+  detailed?: boolean;
   isNew?: boolean;
   wishlist?: ReactNode;
   cart?: ReactNode;
@@ -110,12 +112,18 @@ export function ProductCard({
           {p.brand || p.category} · {p.store}
         </small>
         <h3>{p.name}</h3>
+        {detailed && (
+          <div className="cat-copy">
+            <p>{p.summary}</p>
+            <p>{p.specs?.join(' · ')}</p>
+          </div>
+        )}
         <PriceDisplay p={p} config={config} />
         <RatingDisplay rating={p.rating} />
         <div className="sf-flex">
           <StockBadge available={p.available} />
           {!!p.variants && <small>{p.variants} options</small>}
-          {p.reviews && p.rating ? <small>({p.reviews} reviews)</small> : null}
+          {p.reviews && p.rating !== null ? <small>({p.reviews} reviews)</small> : null}
         </div>
       </Link>
       {wishlist}
