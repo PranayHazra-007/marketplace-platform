@@ -1,0 +1,25 @@
+import { WarehouseWorkspace } from './shared/components/WarehouseWorkspace';
+
+export const WarehouseOverviewPage = () => <WarehouseWorkspace section="overview" />;
+export const WarehouseListPage = () => <WarehouseWorkspace section="list" />;
+export const WarehouseFormPage = () => <WarehouseWorkspace section="warehouse-form" />;
+export const WarehouseDetailsPage = () => <WarehouseWorkspace section="warehouse-detail" />;
+export const StorageLocationsPage = () => <WarehouseWorkspace section="locations" />;
+export const StorageLocationFormPage = () => <WarehouseWorkspace section="location-form" />;
+export const StorageLocationDetailsPage = () => <WarehouseWorkspace section="location-detail" />;
+export const WarehouseStockPage = () => <WarehouseWorkspace section="stock" />;
+export const WarehouseSkuDetailsPage = () => <WarehouseWorkspace section="stock-detail" />;
+export const StockTransfersPage = () => <WarehouseWorkspace section="transfers" />;
+export const StockTransferFormPage = () => <WarehouseWorkspace section="transfer-create" />;
+export const StockTransferDetailsPage = () => <WarehouseWorkspace section="transfer-detail" />;
+export const InboundOperationsPage = () => <WarehouseWorkspace section="inbound" />;
+export const InboundFormPage = () => <WarehouseWorkspace section="inbound-create" />;
+export const InboundDetailsPage = () => <WarehouseWorkspace section="inbound-detail" />;
+export const OutboundOperationsPage = () => <WarehouseWorkspace section="outbound" />;
+export const OutboundFormPage = () => <WarehouseWorkspace section="outbound-create" />;
+export const OutboundDetailsPage = () => <WarehouseWorkspace section="outbound-detail" />;
+export const CapacityManagementPage = () => <WarehouseWorkspace section="capacity" />;
+export const WarehouseStaffPage = () => <WarehouseWorkspace section="staff" />;
+export const WarehouseStaffDetailsPage = () => <WarehouseWorkspace section="staff-detail" />;
+export const WarehouseReportsPage = () => <WarehouseWorkspace section="reports" />;
+export const WarehouseSettingsPage = () => <WarehouseWorkspace section="settings" />;

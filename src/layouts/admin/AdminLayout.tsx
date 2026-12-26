@@ -3,7 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { LoadingSkeleton } from '@/components/feedback/States';
 import { DialogPanel } from '@/components/ui/dialog';
 import { env } from '@/config/env';
-import { adminPages } from '@/config/admin-navigation';
+import { getAdminPage } from '@/config/admin-navigation';
 import { usePreferences } from '@/stores/preferences';
 import { cn } from '@/lib/utils';
 import { Header } from './components/Header';
@@ -16,7 +16,7 @@ export function AdminLayout() {
   const { pathname } = useLocation();
 
   useEffect(() => {
-    const title = adminPages.find((entry) => entry.path === pathname)?.label;
+    const title = getAdminPage(pathname)?.label;
     document.title = title ? title + ' | ' + env.appName : env.appName;
   }, [pathname]);
 

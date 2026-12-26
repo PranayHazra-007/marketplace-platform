@@ -1,0 +1,15 @@
+export const inventoryRoutePaths = [
+  '/admin/inventory', '/admin/inventory/overview', '/admin/inventory/stock',
+  '/admin/inventory/stock/:skuId', '/admin/inventory/stock-in',
+  '/admin/inventory/stock-in/create', '/admin/inventory/stock-in/:id',
+  '/admin/inventory/stock-in/:id/edit', '/admin/inventory/stock-out',
+  '/admin/inventory/stock-out/create', '/admin/inventory/stock-out/:id',
+  '/admin/inventory/stock-out/:id/edit', '/admin/inventory/adjustments',
+  '/admin/inventory/adjustments/create', '/admin/inventory/adjustments/:id',
+  '/admin/inventory/reservations', '/admin/inventory/reservations/create',
+  '/admin/inventory/reservations/:id', '/admin/inventory/movements',
+  '/admin/inventory/movements/:id', '/admin/inventory/stock-count',
+  '/admin/inventory/stock-count/create', '/admin/inventory/stock-count/:id',
+  '/admin/inventory/stock-count/:id/edit', '/admin/inventory/alerts',
+  '/admin/inventory/valuation', '/admin/inventory/reports', '/admin/inventory/settings',
+] as const;

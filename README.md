@@ -1,6 +1,6 @@
 # Commerce Admin
 
-Commerce Admin is the Phase 1 frontend for a multi-vendor marketplace. It includes Super Admin sign-in, the responsive admin shell, and a dashboard backed by a local mock API. The sidebar maps the future admin modules to a shared Coming Soon page.
+Commerce Admin is the admin frontend for a multi-vendor marketplace. It includes Super Admin sign-in, the responsive admin shell, and a dashboard and Category Management module backed by a local mock API. The sidebar maps the future admin modules to a shared Coming Soon page.
 
 ## Run locally
 
@@ -145,19 +145,82 @@ npm run format:check
 npm run build
 ```
 
+## Category Management
+
+Open Categories in the Catalog sidebar. The protected routes are the category listing, `/admin/categories/create`, `/admin/categories/:id`, and `/admin/categories/:id/edit`.
+
+The development API uses `/api/admin/categories` for list and create, `/summary` and `/tree` for overview data, and `/:id` for details, edit and delete. Update status at `/:id/status` and send bulk changes to `/bulk-actions`.
+
+Set `VITE_CATEGORY_MAX_DEPTH` in the local environment to configure the hierarchy limit. It defaults to four levels, counting roots as level one. Product counts use direct assignments from the existing catalog fixtures. An inactive ancestor hides a branch from effective storefront visibility. Deletion fails for categories with assigned products or direct children, and bulk deletion is atomic. Category records and uploaded images persist in the current browser through MSW.
+
+## Brand Management
+
+Open **Brands** under Catalog. The protected routes are `/admin/brands`, `/admin/brands/create`, `/admin/brands/:id`, and `/admin/brands/:id/edit`.
+
+The development API uses `/api/admin/brands` for list and create, `/summary` for directory statistics, and `/:id` for details, edit, and delete. Change visibility at `/:id/status`, featured placement at `/:id/featured`, and multiple records at `/bulk-actions`.
+
+Brand records and uploaded media are stored together in IndexedDB in the current browser. The preferred table or grid view is saved with the other admin preferences. A brand stores category IDs from Category Management. Deleted category references disappear from the brand's available associations. Product and seller counts come from linked catalog fixtures, and deactivation preserves those links. Only active, featured brands are eligible for featured storefront placement.
+
+## Attributes and variants
+
+Open **Attributes & Variants** under Catalog. The module includes attribute definitions and values, groups, category mappings, a dynamic product form preview, and simulated variant configuration. All module routes are protected by the existing Super Admin guard.
+
+Category mappings resolve against the current shared category path from root to leaf. Each attribute appears once. Individual child flags override inherited flags, explicit exclusions remove inherited attributes, and descendants can narrow allowed active values. An explicit assignment in a deeper descendant can restore an excluded field. Group and field order apply to the product form preview.
+
+The mock data persists in this browser. Catalog fixtures have no product attribute links, so usage counts are zero. The shared product reference contract supports dependency checks when links are added. Variant combination limits are configurable from 1 to 500. Generated SKUs, barcodes, prices, stock, images, and exclusions are temporary preview values.
+
+For future Product Management, import the service and query options for effective category attributes, the dynamic field component, the field validator, and the Cartesian combination utility from the attribute module. Keep product values keyed by stable attribute and value IDs.
+
 ## Scope and roadmap
 
-Phase 1 covers the frontend foundation, the Super Admin demo, shared admin navigation and controls, and dashboard reporting and previews. Future phases will implement admin business modules individually, then the seller, delivery, and customer interfaces. Backend integration and production authentication follow the frontend work.
+The current frontend includes the project foundation, Super Admin mock authentication, admin layout and dashboard, Category Management, Brand Management, Attributes & Variants, and Product Management. Inventory, Warehouse, Seller, Delivery, Order, Customer Website, backend, and production authentication work remain future phases.
 
 The mock data and product imagery are synthetic. Notification reads and UI preferences are local to a single browser. Actions and order details are read-only previews. The recent orders table works on its 50-record response, and custom date ranges use the browser’s local calendar.
 
 The local product atlas in `src/assets/images/product-thumbnails.png` was created with the built-in ImageGen tool.
 
-> Use case: product-mockup. Produce a square 3 by 3 contact sheet / sprite atlas for nine thumbnail photographs in a mock ecommerce admin dashboard. Exact equally sized cells, no spacing, no grid lines, no typography, logo or watermark. Center one product in each cell with comfortable margins, soft studio light, and an individual near-white or subtle tinted background. Read left to right, top to bottom: black wireless over-ear headphones, off-white running sneakers, matte cream modern table lamp, amber glass skincare serum bottle, sage green yoga mat rolled up, kraft pouch of coffee beans, dark watch with black strap, tan canvas everyday tote, teal insulated water bottle. True raster photorealistic catalog photography. Make each object distinct at small size.
-> #   m a r k e t p l a c e - p l a t f o r m 
->  
->  
-> Use **My profile** in the account menu to update your display name, phone number, bio, status message, and profile photo. JPG, PNG, and WebP uploads up to 5 MB are resized in the browser and saved with the other profile changes. The profile is stored by account in the current browser across sign-outs. Sign-in email, account role, and account access status come from the demo authentication configuration.
-#   m a r k e t p l a c e - p l a t f o r m  
- #   m a r k e t p l a c e - p l a t f o r m  
- 
+## Product Management
+
+Open **Products** under Catalog. Protected routes:
+
+- `/admin/products` — listing with status tabs, filters, table or grid view, pagination, bulk actions, and filtered or selected CSV export.
+- `/admin/products/create` and `/admin/products/:id/edit` — product editor.
+- `/admin/products/:id` — product details and activity history.
+- `/admin/products/:id/preview` — administrative customer-facing preview.
+- `/admin/products/approvals` — seller submission review queue.
+- `/admin/products/import` — CSV template, validation preview, confirmation, and export entry point.
+
+The module folder is `src/modules/admin/products/` and separates listing, form, preview and page concerns, with `constants`, `hooks`, `pages`, `schemas`, `services`, `types`, and `utils`. Product definitions reference shared category IDs, brand IDs, attribute IDs, and attribute value IDs. Simple and variable products share purchasable SKU records. Prices are stored as integer paise. Stock is stored separately by SKU and product totals are derived from those records. Seeded seller identities are stable demo records; no Seller Management module is included.
+
+MSW exposes `/api/admin/products`, `/summary`, `/approvals`, `/export`, `/import`, `/import/validate`, `/bulk-actions`, and `/:id` detail, history, duplicate, submit, approval, publication, featured, and action routes. List filtering, sorting, pagination and import validation happen in the mock service layer. Mutations invalidate product, category, brand and dashboard queries. Mock product, SKU, stock and approval-history records persist in localStorage. Resized product image blobs persist in IndexedDB, and product records hold stable media references instead of object URLs or image bytes. This remains browser-local and subject to browser storage quota.
+
+CSV import uses the template columns `name, slug, code, categoryId, brandId, sellerId, type, shortDescription, description, sku, barcode, mrpINR, sellingINR, openingStock, variantAttributes`. Use one row per SKU; group variable rows by product code and encode `variantAttributes` as an attribute ID to value ID JSON object. Unknown columns are rejected. The first import action validates the complete preview without persisting products; only a clean preview enables the second confirmation action. Export covers all pages of the current filter result, or the selected products on the current page, and protects spreadsheet formula cells.
+
+Seller approval and publication are separate. Rejection requires a reason and all review or publication changes are recorded in product history. Publishing an unapproved seller product is blocked. Existing SKU IDs and stock survive edits; removing a SKU with stock is blocked. Product deletion is blocked for published products and products with nonzero stock. There are no order, review, or inventory transaction records in this phase, so future modules must extend those dependency checks.
+
+### Product API paths
+
+```text
+GET    /api/admin/products
+GET    /api/admin/products/summary
+GET    /api/admin/products/approvals
+GET    /api/admin/products/export
+GET    /api/admin/products/:id
+GET    /api/admin/products/:id/history
+POST   /api/admin/products
+PATCH  /api/admin/products/:id
+DELETE /api/admin/products/:id
+POST   /api/admin/products/:id/duplicate
+POST   /api/admin/products/:id/submit
+PATCH  /api/admin/products/:id/approval
+PATCH  /api/admin/products/:id/publication
+PATCH  /api/admin/products/:id/featured
+POST   /api/admin/products/:id/actions
+POST   /api/admin/products/bulk-actions
+POST   /api/admin/products/import/validate
+POST   /api/admin/products/import
+```
+
+### Inventory integration path
+
+Inventory can consume the stable SKU IDs and the shared SKU-keyed stock records. Product edits do not directly change stock for existing SKUs. The future Inventory module should add stock movements, warehouse/location identifiers, reservations, and transaction-aware delete prevention while preserving product and SKU references.

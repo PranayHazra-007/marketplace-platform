@@ -1,0 +1,42 @@
+import { apiRequest } from '@/services/api/client';
+import type { CommissionRule, SellerAccount, SellerApplication, SellerDispute, SellerDocument, SellerFilters, SellerPage, SellerPerformanceRecord, SellerSettings, SellerSettlement, SellerStore } from '../types';
+const base='/admin';
+const query=(values:object)=>'?'+new URLSearchParams(Object.entries(values).map(([key,value])=>[key,String(value??'')]));
+const json=(method:string,body:unknown)=>({method,body:JSON.stringify(body)});
+export const sellerService={
+  summary:()=>apiRequest<Awaited<ReturnType<typeof import('./repository').sellerSummary>>>(base+'/sellers/summary'),
+  analytics:()=>apiRequest<Awaited<ReturnType<typeof import('./repository').analytics>>>(base+'/sellers/analytics'),
+  list:(filters:SellerFilters)=>apiRequest<SellerPage>(base+'/sellers'+query(filters)),
+  detail:(id:string)=>apiRequest<Awaited<ReturnType<typeof import('./repository').getSeller>>>(base+'/sellers/'+encodeURIComponent(id)),
+  save:(values:Partial<SellerAccount>,id?:string)=>apiRequest<Awaited<ReturnType<typeof import('./repository').getSeller>>>(id?base+'/sellers/'+encodeURIComponent(id):base+'/sellers',json(id?'PATCH':'POST',values)),
+  status:(id:string,status:SellerAccount['accountStatus'],reason?:string)=>apiRequest<SellerAccount>(base+'/sellers/'+encodeURIComponent(id)+'/status',json('PATCH',{status,reason})),
+  suspend:(id:string,input:{reason:string;effectiveAt:string;reviewAt:string|null;notes:string;restrictions:string[]})=>apiRequest<SellerAccount>(base+'/sellers/'+encodeURIComponent(id)+'/suspend',json('POST',input)),
+  reinstate:(id:string,notes:string)=>apiRequest<SellerAccount>(base+'/sellers/'+encodeURIComponent(id)+'/reinstate',json('POST',{notes})),
+  activity:(id:string)=>apiRequest<Awaited<ReturnType<typeof import('./repository').sellerActivity>>>(base+'/sellers/'+encodeURIComponent(id)+'/activity'),
+  applications:(search='')=>apiRequest<SellerApplication[]>(base+'/seller-applications'+query({search})),
+  application:(id:string)=>apiRequest<SellerApplication>(base+'/seller-applications/'+encodeURIComponent(id)),
+  reviewApplication:(id:string,action:'start-review'|'approve'|'reject'|'request-changes',reason='')=>apiRequest<SellerApplication>(base+'/seller-applications/'+encodeURIComponent(id)+'/'+(action==='start-review'?'review':action),json('POST',{reason})),
+  documents:(sellerId?:string)=>apiRequest<SellerDocument[]>(base+'/seller-verification'+query({sellerId})),
+  reviewDocument:(id:string,status:'verified'|'rejected'|'under-review',reason='')=>apiRequest<SellerDocument>(base+'/seller-documents/'+encodeURIComponent(id)+'/verification',json('PATCH',{status,reason})),
+  stores:(filters:{search?:string;sellerId?:string;status?:string;featured?:string})=>apiRequest<SellerStore[]>(base+'/seller-stores'+query(filters)),
+  store:(id:string)=>apiRequest<SellerStore>(base+'/seller-stores/'+encodeURIComponent(id)),
+  saveStore:(id:string,input:Partial<SellerStore>)=>apiRequest<SellerStore>(base+'/seller-stores/'+encodeURIComponent(id),json('PATCH',input)),
+  products:(sellerId:string)=>apiRequest<Awaited<ReturnType<typeof import('@/mocks/data/products').allProducts>>>(base+'/sellers/'+encodeURIComponent(sellerId)+'/products',{}),
+  inventory:(sellerId:string)=>apiRequest<Awaited<ReturnType<typeof import('@/modules/admin/inventory/shared/services/repository').listStock>>['items']>(base+'/sellers/'+encodeURIComponent(sellerId)+'/inventory',{}),
+  warehouses:(sellerId:string)=>apiRequest<Awaited<ReturnType<typeof import('@/modules/admin/warehouses/shared/services/warehouses').warehouseService.locations>>>(base+'/sellers/'+encodeURIComponent(sellerId)+'/warehouses',{}),
+  rules:()=>apiRequest<CommissionRule[]>(base+'/commission-rules'),
+  saveRule:(input:Partial<CommissionRule>&Pick<CommissionRule,'name'|'code'|'type'>,id?:string)=>apiRequest<CommissionRule>(id?base+'/commission-rules/'+encodeURIComponent(id):base+'/commission-rules',json(id?'PATCH':'POST',input)),
+  calculate:(input:{sellerId:string;categoryId:string;valueMinor:number;quantity:number;at?:string})=>apiRequest<ReturnType<typeof import('./repository').resolveCommission>>(base+'/commissions/calculate',json('POST',input)),
+  earnings:(sellerId?:string)=>apiRequest<Awaited<ReturnType<typeof import('./repository').listEarnings>>>(base+'/seller-earnings'+query({sellerId})),
+  settlements:(sellerId?:string)=>apiRequest<SellerSettlement[]>(base+'/seller-settlements'+query({sellerId})),
+  settlement:(id:string)=>apiRequest<SellerSettlement>(base+'/seller-settlements/'+encodeURIComponent(id)),
+  settlementAction:(id:string,action:'hold'|'release',reason='')=>apiRequest<SellerSettlement>(base+'/seller-settlements/'+encodeURIComponent(id)+'/'+(action==='hold'?'hold':'release-hold'),json('POST',{reason})),
+  performance:()=>apiRequest<SellerPerformanceRecord[]>(base+'/seller-performance'),
+  sellerPerformance:(id:string)=>apiRequest<SellerPerformanceRecord>(base+'/seller-performance/'+encodeURIComponent(id)),
+  disputes:(sellerId?:string)=>apiRequest<SellerDispute[]>(base+'/seller-disputes'+query({sellerId})),
+  dispute:(id:string)=>apiRequest<SellerDispute>(base+'/seller-disputes/'+encodeURIComponent(id)),
+  saveDispute:(input:Partial<SellerDispute>&Pick<SellerDispute,'sellerId'|'type'|'subject'|'description'|'severity'>,id?:string)=>apiRequest<SellerDispute>(id?base+'/seller-disputes/'+encodeURIComponent(id):base+'/seller-disputes',json(id?'PATCH':'POST',input)),
+  report:(type:string,filters:{sellerId?:string;status?:string;search?:string})=>apiRequest<unknown[]>(base+'/seller-reports'+query({type,...filters})),
+  settings:()=>apiRequest<SellerSettings>(base+'/seller-settings'),
+  saveSettings:(input:Partial<SellerSettings>)=>apiRequest<SellerSettings>(base+'/seller-settings',json('PATCH',input)),
+};

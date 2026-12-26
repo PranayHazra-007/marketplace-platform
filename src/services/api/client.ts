@@ -4,6 +4,7 @@ export class ApiError extends Error {
   constructor(
     message: string,
     public readonly status: number,
+    public readonly field?: string,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -35,7 +36,14 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
       typeof payload.message === 'string'
         ? payload.message
         : 'The request could not be completed.';
-    throw new ApiError(message, response.status);
+    const field =
+      payload &&
+      typeof payload === 'object' &&
+      'field' in payload &&
+      typeof payload.field === 'string'
+        ? payload.field
+        : undefined;
+    throw new ApiError(message, response.status, field);
   }
 
   if (payload === undefined)
