@@ -6,6 +6,7 @@ import { Brand } from '@/components/common/Brand';
 import { MenuContent, MenuItem } from '@/components/ui/menu';
 import { TooltipLabel } from '@/components/ui/tooltip';
 import { adminNavigation } from '@/config/admin-navigation';
+import { useCanOpen } from '@/shared/access-control/hooks/store';
 import { env } from '@/config/env';
 import { cn } from '@/lib/utils';
 
@@ -24,9 +25,33 @@ export function Sidebar({
   if(lastPath!==pathname){
     setLastPath(pathname)
     if (pathname.startsWith('/admin/orders/')) setExpanded({...expanded, Sales:true, orders:true})
+    if (pathname.startsWith('/admin/payments/')) setExpanded({...expanded, Sales:true, payments:true})
+    if (pathname.startsWith('/admin/shipping/')) setExpanded({...expanded, Sales:true, shipping:true})
+    if (pathname.startsWith('/admin/promotions/')) setExpanded({...expanded, Marketing:true, promotions:true})
+    if (pathname.startsWith('/admin/cms/')) setExpanded({...expanded, Marketing:true, cms:true})
+    if (pathname.startsWith('/admin/reviews/')) setExpanded({...expanded, Marketing:true, reviews:true})
+    if (pathname.startsWith('/admin/notifications/')) setExpanded({...expanded, Marketing:true, notifications:true})
+    if (pathname.startsWith('/admin/returns-refunds/')) setExpanded({...expanded, Sales:true, 'returns-refunds':true})
+    if (pathname.startsWith('/admin/reports/')) setExpanded({...expanded, Business:true, reports:true})
+    if (pathname.startsWith('/admin/customer-support/')) setExpanded({...expanded, Business:true, 'customer-support':true})
+    if (pathname.startsWith('/admin/roles-permissions/')) setExpanded({...expanded, 'User Management':true, 'roles-permissions':true})
+    if (pathname.startsWith('/admin/settings/')) setExpanded({...expanded, System:true, settings:true})
+    if (pathname.startsWith('/admin/audit-logs/')) setExpanded({...expanded, System:true, 'audit-logs':true})
     if(pathname.startsWith('/admin/customers/')) setExpanded({...expanded,'User Management':true,customers:true})
   }
   const id = useId();
+  const canOpen = useCanOpen();
+  // One navigation config. A parent disappears when none of its pages may be opened.
+  const navigation = adminNavigation
+    .map((group) => ({
+      ...group,
+      items: group.items.flatMap((item) => {
+        if (!item.children?.length) return canOpen('/admin/' + item.slug) ? [item] : [];
+        const children = item.children.filter((child) => canOpen('/admin/' + child.slug));
+        return children.length ? [{ ...item, children }] : [];
+      }),
+    }))
+    .filter((group) => group.items.length);
 
   return (
     <div className={cn('sidebar', collapsed && 'sidebar-collapsed', mobile && 'sidebar-mobile')}>
@@ -40,7 +65,7 @@ export function Sidebar({
         </Link>
       )}
       <nav className="sidebar-nav" aria-label="Admin navigation">
-        {adminNavigation.map(({ label, icon: GroupIcon, items }, index) => {
+        {navigation.map(({ label, icon: GroupIcon, items }, index) => {
           const current = items.some(({ slug, children }) => {
             const path = '/admin/' + slug;
             return pathname === path || pathname.startsWith(path + '/') ||
@@ -116,6 +141,8 @@ export function Sidebar({
                             const link = (
                               <NavLink
                                 to={childPath}
+                                // A sibling "create" page must not also highlight its list.
+                                end={children.some((c) => c.slug !== childSlug && pathname === '/admin/' + c.slug)}
                                 key={childSlug}
                                 className={({ isActive }) => cn('nav-link nav-child-link', isActive && 'nav-current')}
                                 aria-label={collapsed ? childLabel : undefined}

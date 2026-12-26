@@ -1,0 +1,154 @@
+.ra-metrics > div {
+  align-content: start;
+}
+.ra-label {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.ra-info {
+  display: inline-grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: var(--muted-foreground);
+  cursor: help;
+  padding: 0 0.15rem;
+}
+.ra-info:hover,
+.ra-info:focus-visible {
+  color: var(--primary);
+}
+.ra-good {
+  color: #15803d !important;
+}
+.ra-bad {
+  color: #b91c1c !important;
+}
+.ra-flat {
+  color: var(--muted-foreground);
+}
+[data-theme='dark'] .ra-good {
+  color: #4ade80 !important;
+}
+[data-theme='dark'] .ra-bad {
+  color: #f87171 !important;
+}
+.ra-good,
+.ra-bad,
+.ra-flat {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-weight: 600;
+}
+.ra-na {
+  color: var(--muted-foreground);
+  font-weight: 500;
+}
+.ra-note {
+  color: var(--muted-foreground);
+  line-height: 1.35;
+}
+.ra-empty {
+  padding: 1.5rem 0;
+  text-align: center;
+}
+.ra-error {
+  color: #b91c1c;
+  font-weight: 550;
+}
+[data-theme='dark'] .ra-error {
+  color: #f87171;
+}
+.ra-num {
+  text-align: right !important;
+  font-variant-numeric: tabular-nums;
+}
+.cu th.ra-num button {
+  margin-left: auto;
+}
+.ra-source {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.ra-notes {
+  display: grid;
+  gap: 0.5rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.ra-notes li {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  font-size: 0.83rem;
+  color: var(--muted-foreground);
+}
+.ra-notes svg {
+  flex: none;
+  margin-top: 0.15rem;
+}
+.ra-view[aria-busy='true'] {
+  opacity: 0.65;
+  transition: opacity 0.15s;
+}
+.ra-spin {
+  animation: ra-spin 0.9s linear infinite;
+}
+@keyframes ra-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.ra-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.ra-steps li {
+  padding: 0.35rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  font-size: 0.8rem;
+}
+.ra-steps li[aria-current='step'] {
+  background: var(--primary);
+  color: var(--primary-foreground, #fff);
+  border-color: var(--primary);
+}
+.ra-choice {
+  display: grid;
+  gap: 0.6rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+}
+.ra-choice button,
+.ra-choice label.ra-card {
+  text-align: left;
+  padding: 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--background);
+  cursor: pointer;
+  display: grid;
+  gap: 0.25rem;
+  color: var(--foreground);
+}
+.ra-choice button[aria-pressed='true'],
+.ra-choice label.ra-card:has(input:checked) {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 1px var(--primary);
+}
+.ra-choice small {
+  color: var(--muted-foreground);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ra-spin {
+    animation: none;
+  }
+}

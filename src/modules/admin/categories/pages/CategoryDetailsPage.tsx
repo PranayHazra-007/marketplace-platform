@@ -47,7 +47,7 @@ export default function CategoryDetailsPage() {
             <ArrowLeft /> All categories
           </Link>
         </Button>
-        <Button
+        <Button permission="catalog.categories.update"
           variant="outline"
           onClick={(event) =>
             setPending({

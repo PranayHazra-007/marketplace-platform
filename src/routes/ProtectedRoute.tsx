@@ -5,7 +5,8 @@ import { useAuthStore } from '@/stores/auth';
 export function ProtectedRoute({ roles }: { roles?: readonly AdminRole[] }) {
   const user = useAuthStore((state) => state.user);
   const location = useLocation();
-  if (!user)
+  // `id` is missing in sessions saved before access control existed.
+  if (!user?.id)
     return (
       <Navigate to="/admin/login" state={{ from: location.pathname + location.search }} replace />
     );

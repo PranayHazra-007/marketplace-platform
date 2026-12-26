@@ -595,6 +595,10 @@
   color: var(--tone-amber-ink);
 }
 .activity-payment,
+.activity-promotion,
+.activity-cms,
+.activity-review,
+.activity-notification,
 .activity-seller {
   background: var(--tone-teal-bg);
   color: var(--tone-teal-ink);

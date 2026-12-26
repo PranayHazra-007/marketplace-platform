@@ -7,12 +7,14 @@ import {
 import { products, sellers, firstNames, lastNames, cities } from './catalog';
 export type OrderRecord = Order & {
   productIndex: number;
-  customerId: number|string;
-  managed?:boolean;
+  customerId: number | string;
+  managed?: boolean;
   newCustomer: boolean;
   gross: number;
   fee: number;
   refund: number;
+  /** Returned units of a managed order. Part of the order can come back. */
+  returnedUnits?: number;
 };
 
 function randomSource(seed: number) {

@@ -44,13 +44,13 @@ export function BrandActions({
           </Link>
         </MenuItem>
         <MenuSeparator />
-        <MenuItem onSelect={() => onAction(status, trigger.current)}>
+        <MenuItem permission="catalog.brands.update" onSelect={() => onAction(status, trigger.current)}>
           <Power /> {brandActionLabels[status]}
         </MenuItem>
-        <MenuItem onSelect={() => onAction(featured, trigger.current)}>
+        <MenuItem permission="catalog.brands.update" onSelect={() => onAction(featured, trigger.current)}>
           <Star /> {brandActionLabels[featured]}
         </MenuItem>
-        <MenuItem className="logout-item" onSelect={() => onAction('delete', trigger.current)}>
+        <MenuItem permission="catalog.brands.delete" className="logout-item" onSelect={() => onAction('delete', trigger.current)}>
           <Trash2 /> Delete brand
         </MenuItem>
       </MenuContent>

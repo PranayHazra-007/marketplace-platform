@@ -40,11 +40,11 @@ export function AttributeActions({
           <Link to={path + '#category-associations'}>View category associations</Link>
         </MenuItem>
         <MenuSeparator />
-        <MenuItem onSelect={duplicate}>Duplicate attribute</MenuItem>
-        <MenuItem onSelect={() => action(item.active ? 'deactivate' : 'activate')}>
+        <MenuItem permission="catalog.attributes.create" onSelect={duplicate}>Duplicate attribute</MenuItem>
+        <MenuItem permission="catalog.attributes.update" onSelect={() => action(item.active ? 'deactivate' : 'activate')}>
           {item.active ? 'Deactivate' : 'Activate'}
         </MenuItem>
-        <MenuItem className="logout-item" onSelect={() => action('delete')}>
+        <MenuItem permission="catalog.attributes.delete" className="logout-item" onSelect={() => action('delete')}>
           Delete attribute
         </MenuItem>
       </MenuContent>

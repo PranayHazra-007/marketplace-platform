@@ -2,6 +2,7 @@ import { Slot } from '@radix-ui/react-slot';
 import { cva, type VariantProps } from 'class-variance-authority';
 import type { ComponentProps } from 'react';
 import { cn } from '@/lib/utils';
+import { useAllowed, type PermissionKey } from '@/shared/access-control/hooks/use-allowed';
 
 const buttonStyles = cva('button', {
   variants: {
@@ -17,7 +18,7 @@ const buttonStyles = cva('button', {
 });
 
 type ButtonProps = ComponentProps<'button'> &
-  VariantProps<typeof buttonStyles> & { asChild?: boolean };
+  VariantProps<typeof buttonStyles> & { asChild?: boolean; permission?: PermissionKey };
 
 export function Button({
   className,
@@ -25,8 +26,11 @@ export function Button({
   size,
   asChild,
   type = 'button',
+  permission,
   ...props
 }: ButtonProps) {
+  // Hidden without the permission, or when it links to a page the admin may not open.
+  if (!useAllowed(permission, asChild ? props.children : undefined)) return null;
   const Component = asChild ? Slot : 'button';
   return (
     <Component

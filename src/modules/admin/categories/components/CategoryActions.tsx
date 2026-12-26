@@ -44,12 +44,12 @@ export function CategoryActions({
           </MenuItem>
         )}
         <MenuSeparator />
-        <MenuItem
+        <MenuItem permission="catalog.categories.update"
           onSelect={() => onAction(item.active ? 'deactivate' : 'activate', trigger.current)}
         >
           <Power /> {item.active ? 'Deactivate' : 'Activate'}
         </MenuItem>
-        <MenuItem className="logout-item" onSelect={() => onAction('delete', trigger.current)}>
+        <MenuItem permission="catalog.categories.delete" className="logout-item" onSelect={() => onAction('delete', trigger.current)}>
           <Trash2 /> Delete category
         </MenuItem>
       </MenuContent>

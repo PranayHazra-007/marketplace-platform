@@ -1,30 +1,48 @@
 import * as Dropdown from '@radix-ui/react-dropdown-menu';
-import { useQuery } from '@tanstack/react-query';
-import { Bell, CheckCheck, Circle, Package, RotateCcw, Store } from 'lucide-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Bell, CheckCheck, Circle, X } from 'lucide-react';
 import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { MenuContent, MenuItem } from '@/components/ui/menu';
-import { getNotifications } from '@/services/api/notifications';
-import { useNotificationRead } from '@/stores/notifications';
+import { useMockProcessor } from '@/modules/admin/notifications/hooks/use-processor';
+import {
+  getInbox,
+  inboxAction,
+  markAllRead,
+  markRead,
+  type InboxItem,
+} from '@/services/api/notifications';
 import { formatDate } from '@/utils/format';
 
-const icons = { inventory: Package, seller: Store, refund: RotateCcw };
+const key = ['admin', 'notifications', 'inbox'];
 
+/** The notification center of the signed-in administrator. Its records come from Notification Management. */
 export function NotificationDropdown() {
   const [open, setOpen] = useState(false);
-  const {
-    data = [],
-    isPending,
-    isError,
-    refetch,
-  } = useQuery({
-    queryKey: ['admin', 'notifications'],
-    queryFn: ({ signal }) => getNotifications(signal),
+  const [category, setCategory] = useState('');
+  const client = useQueryClient();
+  const navigate = useNavigate();
+  useMockProcessor();
+  const { data, isPending, isError, refetch } = useQuery({
+    queryKey: [...key, category],
+    queryFn: ({ signal }) => getInbox({ limit: '8', ...(category ? { category } : {}) }, signal),
+    refetchInterval: 60_000,
   });
-  const read = useNotificationRead((state) => state.read);
-  const setRead = useNotificationRead((state) => state.setRead);
-  const unread = data.filter((item) => !(read[item.id] ?? !item.unread));
-
+  const done = () => void client.invalidateQueries({ queryKey: ['admin', 'notifications'] });
+  const read = useMutation({ mutationFn: markRead, onSuccess: done });
+  const all = useMutation({ mutationFn: markAllRead, onSuccess: done });
+  const act = useMutation({
+    mutationFn: (v: { id: string; op: 'unread' | 'dismiss' | 'click' }) => inboxAction(v.id, v.op),
+    onSuccess: done,
+  });
+  const unread = data?.unread ?? 0;
+  const items = data?.items ?? [];
+  function openItem(item: InboxItem) {
+    setOpen(false);
+    act.mutate({ id: item.id, op: 'click' });
+    if (item.link) navigate(item.link);
+  }
   return (
     <Dropdown.Root open={open} onOpenChange={setOpen}>
       <Dropdown.Trigger asChild>
@@ -32,19 +50,33 @@ export function NotificationDropdown() {
           className="notification-trigger"
           variant="ghost"
           size="icon"
-          aria-label={
-            unread.length ? 'Notifications, ' + unread.length + ' unread' : 'Notifications'
-          }
+          aria-label={unread ? 'Notifications, ' + unread + ' unread' : 'Notifications'}
         >
           <Bell />
-          {unread.length > 0 && <span className="notification-dot" />}
+          {unread > 0 && <span className="notification-dot" />}
         </Button>
       </Dropdown.Trigger>
       <MenuContent className="notification-menu">
         <div className="notification-heading">
           <h2>Notifications</h2>
-          {unread.length > 0 && <span>{unread.length} unread</span>}
+          {unread > 0 && <span>{unread} unread</span>}
         </div>
+        {(data?.categories.length ?? 0) > 1 && (
+          <div className="px-3 pb-2">
+            <select
+              aria-label="Filter by category"
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              onKeyDown={(e) => e.stopPropagation()}
+              style={{ width: '100%' }}
+            >
+              <option value="">All categories</option>
+              {data?.categories.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
+          </div>
+        )}
         {isPending && (
           <p className="menu-message" role="status">
             Loading notifications…
@@ -60,49 +92,71 @@ export function NotificationDropdown() {
             Retry notifications
           </MenuItem>
         )}
-        {!isPending && !isError && data.length === 0 && (
+        {!isPending && !isError && items.length === 0 && (
           <p className="menu-message">You’re all caught up.</p>
         )}
-        {data.map((item) => {
-          const Icon = icons[item.kind];
-          const isRead = read[item.id] ?? !item.unread;
-          return (
-            <MenuItem
-              key={item.id}
-              className="notification-row"
-              onSelect={(event) => {
-                event.preventDefault();
-                setRead([item.id], !isRead);
-              }}
-              aria-label={item.title + '. ' + (isRead ? 'Mark as unread' : 'Mark as read')}
-            >
-              <span className="notification-icon">
-                <Icon />
-              </span>
-              <span>
-                <strong>{item.title}</strong>
-                <span>{item.detail}</span>
-                <small>{formatDate(item.date)}</small>
-              </span>
-              {!isRead && <Circle className="unread-dot" />}
-            </MenuItem>
-          );
-        })}
-        {data.length > 0 && (
+        {items.map((item) => (
           <MenuItem
-            className="notification-all"
-            disabled={!unread.length}
+            key={item.id}
+            className="notification-row"
             onSelect={(event) => {
               event.preventDefault();
-              setRead(
-                unread.map((item) => item.id),
-                true,
-              );
+              if (item.link) openItem(item);
+              else read.mutate(item.id);
+            }}
+            aria-label={item.title + '. ' + (item.read ? 'Read' : 'Unread')}
+          >
+            <span className="notification-icon">
+              <Bell />
+            </span>
+            <span>
+              <strong>{item.title}</strong>
+              <span>{item.message}</span>
+              <small>
+                {item.category} · {formatDate(item.at)}
+              </small>
+            </span>
+            {!item.read && <Circle className="unread-dot" />}
+            <button
+              type="button"
+              aria-label={'Dismiss ' + item.title}
+              onClick={(e) => {
+                e.stopPropagation();
+                act.mutate({ id: item.id, op: 'dismiss' });
+              }}
+              onKeyDown={(e) => e.stopPropagation()}
+            >
+              <X size={14} />
+            </button>
+          </MenuItem>
+        ))}
+        {items.some((i) => !i.read) && (
+          <MenuItem
+            className="notification-all"
+            onSelect={(event) => {
+              event.preventDefault();
+              items.filter((i) => !i.read).forEach((i) => read.mutate(i.id));
+            }}
+          >
+            Mark shown as read
+          </MenuItem>
+        )}
+        {unread > 0 && (
+          <MenuItem
+            className="notification-all"
+            onSelect={(event) => {
+              event.preventDefault();
+              all.mutate();
             }}
           >
             <CheckCheck /> Mark all as read
           </MenuItem>
         )}
+        <MenuItem asChild className="notification-all">
+          <Link to="/admin/notifications/inbox" onClick={() => setOpen(false)}>
+            View all my notifications
+          </Link>
+        </MenuItem>
       </MenuContent>
     </Dropdown.Root>
   );

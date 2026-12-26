@@ -224,3 +224,126 @@ POST   /api/admin/products/import
 ### Inventory integration path
 
 Inventory can consume the stable SKU IDs and the shared SKU-keyed stock records. Product edits do not directly change stock for existing SKUs. The future Inventory module should add stock movements, warehouse/location identifiers, reservations, and transaction-aware delete prevention while preserving product and SKU references.
+
+## Payment Management
+
+Payments live in `src/modules/admin/payments` and are opened from Sales › Payments. Everything is simulated. No gateway SDK, card number, UPI PIN, OTP or API secret is used or stored.
+
+- `shared/domain.ts` holds the models, status transitions, calculations and command schema. All balances are derived from posted transactions in integer paise.
+- `shared/provider.ts` defines `PaymentProvider` and its mock adapter. A backend adapter can replace it later.
+- `src/mocks/data/payment-ledger.ts` is the only code that posts transactions. `payment-actions.ts` validates commands and saves payments, orders and wallets together, or restores all of them on failure.
+- `commerce-admin-payments-v1` in local storage holds live payment records. Orders created before this module are migrated on first read and keep their payment references. Payments for generated historical orders are derived on demand and are read-only, except that their COD cash can be remitted.
+- Allow COD is owned by Order Settings and Wallet by Customer Settings. Payment Settings edits those same values.
+- Eight `PAY-DEMO-*` orders are added once to existing data. They cover pending, authorized, failed, retried, partial, split wallet and COD payments.
+
+Run the checks with `node src/mocks/payment-check.mjs`, `node src/mocks/order-check.mjs` and `node src/mocks/customer-check.mjs`.
+
+## Shipping Management
+
+Shipping lives in `src/modules/admin/shipping` and is opened from Sales › Shipping. Everything is simulated. No courier SDK, GPS position, real OTP, notification or API secret is used or stored.
+
+- A shipment (`SHP-…`) groups the fulfillment tasks (`FUL-…`) of one seller order in one warehouse. Order Management still allocates, picks and packs. Shipping Management records pickup, dispatch, delivery and return.
+- `shared/domain.ts` holds the models, status transitions, zone and rate rules and the command schema. The API, the wizard and the calculators use the same functions.
+- `shared/provider.ts` defines `ShippingProvider` and its mock adapter. A backend adapter can replace it later.
+- `src/mocks/data/shipping-actions.ts` validates commands and saves shipping, orders, payments, stock and warehouse records together, or restores all of them on failure.
+- `commerce-admin-shipping-v1` in local storage holds the live records. Example shipments and three example customers are added once to existing data. Dispatched orders from before this module are linked on first read. Generated historical orders appear as read-only imported shipments.
+- Cash collected at delivery is posted once by Payment Management. A completed return to origin of a prepaid order creates a pending refund requirement, never a refund.
+- Delivery agents are mock records until Delivery Agent Management exists.
+
+Run the checks with `node src/mocks/shipping-check.mjs`.
+
+## Returns & Refunds
+
+Returns & Refunds lives in `src/modules/admin/returns-refunds` and is opened from Sales › Returns & Refunds. Everything is simulated. No refund reaches a bank, card, UPI account or courier.
+
+- A return (`RET-…`) covers delivered units of one seller in one order. Its approval, reverse pickup, inspection, replacement and refund each keep their own status.
+- `shared/domain.ts` holds the models, status transitions, amount calculation and the command schema. `src/mocks/data/returns-actions.ts` validates commands and saves returns, orders, payments, stock, warehouse and customer records together, or restores all of them on failure.
+- Refund requirements and refund transactions stay in the Payment Management store. Wallet refunds and reward points use the customer ledger. There is no second repository for money or stock.
+- A returned unit enters the warehouse through Warehouse Inbound and becomes available only after an inspection and a restock decision. Packages that were never delivered stay in RTO Management.
+- `commerce-admin-returns-v1` in local storage holds the live records. Example returns with their own demo orders are added once to existing data. Generated historical returns are read-only.
+
+Run the checks with `node src/mocks/returns-check.mjs`.
+
+## Reviews & Ratings
+
+Reviews & Ratings lives in `src/modules/admin/reviews` and is opened from Marketing › Reviews & Ratings. Everything is simulated. The Customer Website does not exist yet, so a development-only form (Product Reviews › Mock review submission) stands in for it.
+
+- Product reviews (`REV-…`), seller ratings (`SRT-…`) and delivery feedback (`DLF-…`) are separate records. A poor delivery never lowers a product rating, and a seller rating is not the average of product ratings.
+- Moderation status and visibility are separate. Only an approved and published record counts in public figures. `shared/domain.ts` holds the transition tables, the single rating calculation (`summarize`) and the command schema.
+- Verified purchase is derived from the order, item and shipment records. Nobody sets it by hand, and a later return does not remove it.
+- `src/mocks/data/reviews-actions.ts` validates every command and saves reviews, decisions, media, replies, reports, votes and history in one transaction. Review actions never create payments, stock changes or refunds.
+- An edit to an approved review waits for moderation while the earlier version stays public. Original text, ratings and every decision are kept.
+- `commerce-admin-reviews-v1` in local storage holds the live records. The demonstration reviews are added once to existing data, with their own customers and delivered orders. They are marked as demonstration data. A report never hides a review by itself.
+- Product pages, seller pages, customer profiles, order pages, shipment pages and the dashboard read the same records.
+- Optional review rewards use the customer loyalty ledger, once per review, and do not depend on the rating. They are off by default.
+
+Run the checks with `node src/mocks/reviews-check.mjs`.
+
+## Notification Management
+
+Notification Management lives in `src/modules/admin/notifications` and is opened from Marketing › Notifications. Every send is simulated. No email, SMS, push or WhatsApp provider is contacted, and no credential is stored.
+
+- A notification has three separate states: its own status (Draft … Archived), one delivery status per recipient and channel, and engagement (read, opened, clicked). `constants/index.ts` holds the transition tables, the event and variable lists and the rules of each channel.
+- `src/mocks/data/notif-engine.ts` resolves audiences (a person who is in several selections counts once), checks preferences, simulates delivery, retries failures within the limit and runs the due schedules. One command saves once, after every rule passed.
+- Automated rules read business events from the records that the other modules already keep (`notif-events.ts`). Nothing was added to those modules, and sending a notification never changes an order, payment, stock level, refund or ticket. The event simulator covers events that no module produces yet.
+- Promotional messages never bypass an opt-out. Security and system messages ignore it. A send never changes a stored preference.
+- A sent notification keeps its content and the template version it used. A template edit saves a new version and changes no history.
+- Scheduled notifications run while the application is open (once a minute) or when someone chooses Process due schedules. Each run has a key, so a refresh or a second process never sends it twice.
+- The header bell shows the signed-in administrator's own in-app notifications. `commerce-admin-notifications-v2` is packed with a small lossless coder (`utils/pack.ts`), because the browser keeps only about 5 MB for all modules together.
+- One mock dispatch handles at most the mock batch size of people (250 by default). The rest of a large audience is counted but not simulated.
+
+Run the checks with `node src/mocks/notifications-check.mjs`.
+
+## Coupons & Discounts (Promotions)
+
+Admin module under Marketing, routes `/admin/promotions/*` (`src/modules/admin/promotions`). All data is simulated in the browser (MSW and localStorage key `commerce-admin-promotions-v1`). No backend, payment, marketing, ad or settlement service exists.
+
+- **One record, many views.** Coupons, automatic discounts, flash sales, BOGO, seller promotions, customer group offers and free shipping offers are filtered views of one promotion list (`views` in `shared/domain.ts`). Campaigns group promotions under one schedule and a shared budget.
+- **One engine.** `shared/engine/evaluate.ts` is the only discount calculation. Checkout, the simulator, the editor preview and the reservation endpoint all call it. It is pure and reads no storage.
+- **Usage is derived.** Usage counts, budgets and flash quotas are computed from redemption records. Nothing keeps a counter that could drift.
+- **Orders.** Order Management creates a `Reserved` redemption with the order, `Redeemed` on confirmation, `Released` or `Cancelled` on cancellation, and adjusts on returns. Order prices and discount allocations are stored on the order and never change when a promotion changes.
+- **Funding.** Each applied offer is split into platform and seller shares per order line. Seller-funded discounts lower the commission base when the policy is "After seller-funded discounts". Returns post a "Promotion Funding Reversal" seller adjustment.
+- **Time.** Status follows the clock whenever it is read. Reservation expiry is a manual "simulated expiry check". No scheduler runs.
+- **Checks.** `node src/mocks/promotion-check.mjs` covers seeds, engine rules, validation, limits, reservations, order integration, cancellation, endpoints, reports and CSV escaping. Run it with the other `src/mocks/*-check.mjs` files.
+- **Seeds.** Examples are created once, through the same commands as the UI, with real mock orders (`src/mocks/data/promotion-demo.ts`). They add three demo customers tagged "Promotions demo".
+
+## Roles & Permissions (access control)
+
+Code: `src/shared/access-control` (registry, role templates, evaluator, page and API rules), `src/modules/admin/roles-permissions`, `src/modules/admin/admin-users`, `src/mocks/handlers/guard.ts`.
+
+- **Evaluation:** default deny. Permissions come from all active role assignments, limited by their resource scopes; deny policies override. An unsupported scope grants nothing. Super Admin bypasses policies so the system stays recoverable.
+- **Adding a page or endpoint:** add its rule in `shared/access-control/policies/rules.ts`. Anything without a rule is Super Admin only.
+- **Scope filtering** is applied to warehouses, warehouse transfers, sellers and support tickets only.
+
+### Security limitations
+
+Client-side permission checks and the mock API are **not** a security boundary. Anyone using the browser can edit the code, `localStorage` or the requests. Vite `VITE_*` variables, including the mock credentials, are visible to every client. A real backend must authenticate users, derive the identity from a server session and enforce every permission and scope on each request. Do not put real passwords or secrets in this project.
+
+### Testing restricted roles (development only)
+
+With `npm run dev`, the sign-in page has a "sign in as a demo admin" list of synthetic accounts. No passwords exist for them. The picker and its mock endpoints are excluded from production builds.
+
+Checks: `node src/mocks/access-check.mjs`.
+
+## Banners & CMS
+
+Admin module under Marketing, routes `/admin/cms/*` (`src/modules/admin/cms`). Everything is simulated in the browser: MSW plus localStorage (`commerce-admin-cms-v1`), and the existing browser media store for uploads. No backend, CDN, hosting, background publisher or production SEO exists.
+
+- **One content model.** Banners, sliders, collections, promotional sections, menus, pages, articles, the homepage and the footer are *entries* with a draft, immutable versions and a published version (`shared/types/domain.ts`). Saving writes a new draft version. Publishing points the entry at one version. Failed checks leave the live version alone.
+- **References, not copies.** A section stores ids of products, categories, brands, sellers, campaigns and promotions. Prices, stock, ratings and offers are resolved when the content is rendered (`src/mocks/data/cms-resolve.ts`), through the catalogue, Inventory, Reviews and the promotion engine.
+- **One renderer.** `shared/renderers` has no Admin imports. Previews in Admin and the future Customer Website use the same section registry (`registry.tsx`).
+- **Storefront contracts.** `GET /api/storefront/{homepage,navigation,footer,pages,articles,collections,seo}` return published content only. `cms-check.mjs` proves drafts do not leak.
+- **Scheduling.** Schedules are applied by an explicit simulation (Publishing page). Nothing runs in the background.
+- **Safety.** Rich text is refused when it holds scripts, embeds or event handlers, and sanitised otherwise. Destinations accept only known records, relative paths and https addresses.
+- **Checks.** `node src/mocks/cms-check.mjs`.
+
+## Reports & Analytics (Phase 19)
+
+Business → Reports & Analytics has 19 pages under `/admin/reports/*`: an overview, 14 standard reports, Custom Reports (7-step builder), Saved Reports, Scheduled Reports and Export History.
+
+- Code: `src/modules/admin/reports-analytics/` (metric registry in `constants/registry.ts`, report definitions in `constants/reports.ts`, calculation engine in `utils/engine.ts`). Mock side: `src/mocks/data/analytics-*.ts` and `src/mocks/handlers/analytics.ts`.
+- Reports read the records of the other modules and change none of them. Totals match the Dashboard (GMV, platform revenue, refunds, orders).
+- A metric that the data cannot support (profit, ROI, conversion, lifetime value, sales channel) shows as unavailable, never as zero.
+- Exports: CSV, Excel (.xlsx), PDF and chart image (PNG) are written in the browser with no extra library. Files are kept in browser storage for 7 days.
+- Schedules are a mock: they run only while the app is open, through Run now or Run due schedules. No email is sent.
+- Check: `node src/mocks/analytics-check.mjs`.

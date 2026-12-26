@@ -94,7 +94,7 @@ function Form({ config: c }: { config: Config }) {
       <Panel title="Communication defaults">
         <Fields data={data} set={set} keys={['emailAlerts', 'sms', 'consent', 'language']} />
       </Panel>
-      <Button disabled={save.isPending} onClick={() => save.mutate({ action: 'settings', data })}>
+      <Button permission="customers.manage" disabled={save.isPending} onClick={() => save.mutate({ action: 'settings', data })}>
         Save settings
       </Button>
     </Page>

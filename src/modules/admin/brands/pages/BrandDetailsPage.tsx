@@ -97,13 +97,13 @@ export default function BrandDetailsPage() {
             </div>
           </div>
           <div className="brand-inline brand-overview-actions">
-            <Button variant="outline" onClick={(event) => confirm(status, event.currentTarget)}>
+            <Button permission="catalog.brands.update" variant="outline" onClick={(event) => confirm(status, event.currentTarget)}>
               <Power /> {brandActionLabels[status]}
             </Button>
-            <Button variant="outline" onClick={(event) => confirm(featured, event.currentTarget)}>
+            <Button permission="catalog.brands.update" variant="outline" onClick={(event) => confirm(featured, event.currentTarget)}>
               <Star /> {brandActionLabels[featured]}
             </Button>
-            <Button
+            <Button permission="catalog.brands.delete"
               variant="destructive"
               onClick={(event) => confirm('delete', event.currentTarget)}
             >

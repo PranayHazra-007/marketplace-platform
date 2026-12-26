@@ -1,6 +1,7 @@
 import * as Dropdown from '@radix-ui/react-dropdown-menu';
 import type { ComponentProps } from 'react';
 import { cn } from '@/lib/utils';
+import { useAllowed, type PermissionKey } from '@/shared/access-control/hooks/use-allowed';
 
 export function MenuContent({
   className,
@@ -21,7 +22,12 @@ export function MenuContent({
   );
 }
 
-export function MenuItem({ className, ...props }: ComponentProps<typeof Dropdown.Item>) {
+export function MenuItem({
+  className,
+  permission,
+  ...props
+}: ComponentProps<typeof Dropdown.Item> & { permission?: PermissionKey }) {
+  if (!useAllowed(permission, props.asChild ? props.children : undefined)) return null;
   return <Dropdown.Item className={cn('menu-item', className)} {...props} />;
 }
 

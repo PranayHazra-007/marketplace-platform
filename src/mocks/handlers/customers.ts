@@ -9,9 +9,16 @@ import type {
 } from '@/modules/admin/customers/shared/domain';
 import { paths, type Dataset, type Query } from '@/modules/admin/customers/shared/contracts';
 import { customerData } from '../data/customers';
-import { commit } from '../data/customer-actions';
+import { commit as commitCustomer } from '../data/customer-actions';
+import { linkedWalletPayment } from '../data/payment-store';
 import { detail, queryCustomers } from '../data/customer-query';
 const base = env.apiBaseUrl + '/admin/';
+/** Reversing an order's wallet debit here would leave its payment unmatched. */
+function commit(cmd: Command) {
+  if (cmd.action === 'adjust' && cmd.data.reverse && linkedWalletPayment(cmd.data.reverse))
+    throw Error('This debit pays for an order. Reverse it from Payments › Wallet Payments.');
+  return commitCustomer(cmd);
+}
 async function serve(fn: () => unknown) {
   await delay(140);
   try {

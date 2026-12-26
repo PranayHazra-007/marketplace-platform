@@ -4,9 +4,11 @@ import { LoadingSkeleton } from '@/components/feedback/States';
 import { DialogPanel } from '@/components/ui/dialog';
 import { env } from '@/config/env';
 import { getAdminPage } from '@/config/admin-navigation';
+import { AccessBoundary } from '@/shared/access-control/components';
 import { usePreferences } from '@/stores/preferences';
 import { cn } from '@/lib/utils';
 import { Header } from './components/Header';
+import { PlatformEffects } from './components/PlatformEffects';
 import { Sidebar } from './components/Sidebar';
 
 export function AdminLayout() {
@@ -40,8 +42,11 @@ export function AdminLayout() {
       <div className="admin-workspace">
         <Header onMobileMenu={() => setMobileOpen(true)} mobileTrigger={mobileTrigger} />
         <main className="admin-content" id="main-content" tabIndex={-1}>
+          <PlatformEffects />
           <Suspense fallback={<LoadingSkeleton className="route-skeleton" label="Loading page" />}>
-            <Outlet />
+            <AccessBoundary>
+              <Outlet />
+            </AccessBoundary>
           </Suspense>
         </main>
       </div>

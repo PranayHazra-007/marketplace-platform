@@ -30,6 +30,11 @@ try {
   const today = todayKey(),
     range = { from: today, to: today };
   const list = (resource, filters = {}) => queryCustomers({ resource, filters });
+  // The first shipping, returns and promotion reads add example customers.
+  (await load('mocks/data/shipping-store.ts')).readShipping();
+  (await load('mocks/data/returns-store.ts')).readReturns();
+  (await load('mocks/data/reviews-store.ts')).readReviews();
+  (await load('mocks/data/promotion-store.ts')).readPromotions();
   const db = customerData(),
     count = db.all.length;
   const before = getDashboardData(range);
@@ -201,6 +206,11 @@ try {
   const { QueryClient, QueryClientProvider } = await import('@tanstack/react-query');
   const { Provider } = await import('@radix-ui/react-tooltip');
   const { Sidebar } = await load('layouts/admin/components/Sidebar.tsx');
+  // The sidebar shows only what the signed-in admin may open. Server rendering reads the store's initial state.
+  const { useAccessStore } = await load('shared/access-control/hooks/store.ts');
+  Object.assign(useAccessStore.getInitialState(), {
+    me: { isSuper: true, user: { id: 'adm-001' }, roles: [], effective: [] },
+  });
   const client = new QueryClient();
   const { settings, groups, tiers, segments } = customerData().state;
   client.setQueryData(['admin', 'customers', 'config'], { settings, groups, tiers, segments });

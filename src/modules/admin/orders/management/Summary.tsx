@@ -1,7 +1,8 @@
 import {Facts,Panel,Photo} from '../../customers/shared/UI'
-import {address,aggregate,money,sum,type Order} from '../shared/domain'
+import {AppliedList} from '../../promotions/shared/UI'
+import {address,aggregate,money,paidAmount,sum,type Order} from '../shared/domain'
 
 export function Summary({o}:{o:Order}){
-const a=aggregate(o),paid=['Paid','Refunded','Partially Refunded'].includes(o.payment)
+const a=aggregate(o),paid=paidAmount(o),closed=o.payment==='Refunded'
 return <div className="cu-pair"><Panel title="Customer snapshot"><div className="cu-line"><Photo row={{id:o.customerId,image:o.avatar,values:{Customer:o.customer}}}/><strong>{o.customer}</strong></div><Facts data={{Code:o.code,Email:o.email,Phone:o.phone,City:o.city,Shipping:address(o.shipping),Billing:address(o.billing),'Customer note':o.customerNote}}/></Panel>
-<Panel title="Order pricing"><Facts data={{Subtotal:money(a.subtotal),Discount:money(a.discount),Shipping:money(a.shipping),[o.taxInclusive?'Included tax':'Additional tax']:money(a.tax),'Grand total':money(a.total),Adjustments:money(-a.adjustment),Method:o.method,'Mock paid':money(paid?a.total:0),Pending:money(paid?0:a.total-a.adjustment),'Refund required':money(sum(o.cancellations,c=>c.refund?.amount??0))}}/></Panel></div>}
+<Panel title="Order pricing"><Facts data={{Subtotal:money(a.subtotal),Discount:money(a.discount),...(o.promotions?.applied.length?{'Promotion discount':money(a.promotionDiscount),'Shipping discount':money(a.shippingDiscount),'Platform-funded':money(a.platformFunded),'Seller-funded':money(a.sellerFunded)}:{}),Shipping:money(a.shipping),[o.taxInclusive?'Included tax':'Additional tax']:money(a.tax),'Grand total':money(a.total),Adjustments:money(-a.adjustment),Method:o.method,'Mock paid (net)':money(paid),Outstanding:money(closed?0:Math.max(0,a.total-a.adjustment-(o.credit??0)-paid)),'Returned or compensated value':money(o.credit??0),Refunded:money(o.refunded??0),'Cancellation refund required':money(sum(o.cancellations,c=>c.refund?.amount??0))}}/></Panel>{!!o.promotions?.applied.length&&<Panel title="Applied promotions"><AppliedList applied={o.promotions.applied} rejected={[]}/><p>Funding and seller allocation stay as they were when the order was created.</p></Panel>}</div>}

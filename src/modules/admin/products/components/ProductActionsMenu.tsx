@@ -37,36 +37,36 @@ export function ProductActionsMenu({ product, onAction, onDuplicate }: Props) {
         <MenuItem asChild>
           <Link to={productsPath + '/' + product.id + '/preview'}>Preview product</Link>
         </MenuItem>
-        <MenuItem onSelect={onDuplicate}>
+        <MenuItem permission="catalog.products.create" onSelect={onDuplicate}>
           <Copy /> Duplicate
         </MenuItem>
         <MenuSeparator />
         {product.publication === 'draft' && (
-          <MenuItem onSelect={() => onAction('submit')}>Submit for approval</MenuItem>
+          <MenuItem permission="catalog.products.update" onSelect={() => onAction('submit')}>Submit for approval</MenuItem>
         )}
         {reviewable && (
           <>
-            <MenuItem onSelect={() => onAction('approve')}>Approve</MenuItem>
-            <MenuItem onSelect={() => onAction('reject')}>Reject</MenuItem>
+            <MenuItem permission="catalog.products.approve" onSelect={() => onAction('approve')}>Approve</MenuItem>
+            <MenuItem permission="catalog.products.reject" onSelect={() => onAction('reject')}>Reject</MenuItem>
           </>
         )}
         {product.publication === 'published' ? (
-          <MenuItem onSelect={() => onAction('unpublish')}>Unpublish</MenuItem>
+          <MenuItem permission="catalog.products.publish" onSelect={() => onAction('unpublish')}>Unpublish</MenuItem>
         ) : canPublish && product.publication !== 'archived' ? (
-          <MenuItem onSelect={() => onAction('publish')}>Publish</MenuItem>
+          <MenuItem permission="catalog.products.publish" onSelect={() => onAction('publish')}>Publish</MenuItem>
         ) : null}
-        <MenuItem onSelect={() => onAction(product.featured ? 'unfeature' : 'feature')}>
+        <MenuItem permission="catalog.products.update" onSelect={() => onAction(product.featured ? 'unfeature' : 'feature')}>
           <Star /> {product.featured ? 'Remove featured' : 'Mark as featured'}
         </MenuItem>
         {product.publication !== 'archived' && (
-          <MenuItem onSelect={() => onAction('archive')}>
+          <MenuItem permission="catalog.products.publish" onSelect={() => onAction('archive')}>
             <Archive /> Archive
           </MenuItem>
         )}
         {product.publication !== 'published' && product.totalStock === 0 && (
           <>
             <MenuSeparator />
-            <MenuItem className="destructive" onSelect={() => onAction('delete')}>
+            <MenuItem permission="catalog.products.delete" className="destructive" onSelect={() => onAction('delete')}>
               <Trash2 /> Delete
             </MenuItem>
           </>

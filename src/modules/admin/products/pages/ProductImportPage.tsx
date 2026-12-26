@@ -249,7 +249,7 @@ export default function ProductImportPage() {
                 </tbody>
               </table>
             </div>
-            <Button disabled={busy} onClick={() => void importRows()}>
+            <Button permission="catalog.products.create" disabled={busy} onClick={() => void importRows()}>
               {busy
                 ? 'Validating…'
                 : validationReady

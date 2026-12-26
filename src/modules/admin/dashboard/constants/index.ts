@@ -23,6 +23,8 @@ export const dashboardSections = [
   'inventory-alerts',
   'recent-activities',
   'pending-actions',
+  'promotions',
+  'cms',
 ] as const satisfies DashboardSection[];
 
 export const metrics = [

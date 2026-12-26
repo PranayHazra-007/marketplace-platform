@@ -1,7 +1,10 @@
 import {
   ArrowRight,
+  Images,
+  Bell,
   Users,
   BadgeIndianRupee,
+  BadgePercent,
   ClipboardList,
   Headset,
   Package,
@@ -10,9 +13,11 @@ import {
   Star,
   Store,
   TriangleAlert,
+  Truck,
 } from 'lucide-react';
 import { useRef, useState } from 'react';
-import sprite from '@/assets/images/product-thumbnails.png';
+import { ProductImage } from '@/modules/admin/products/components/ProductImage';
+import '@/modules/admin/products/products.css';
 import { ChartCard } from '@/components/charts/ChartCard';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { EmptyState } from '@/components/feedback/States';
@@ -29,11 +34,23 @@ const activityIcons = {
   product: Package,
   refund: RotateCcw,
   stock: TriangleAlert,
+  shipping: Truck,
+  promotion: BadgePercent,
+  review: Star,
+  notification: Bell,
+  cms: Images,
 };
 const actionIcons = {
   sellers: Store,
   orders: ClipboardList,
   refunds: RotateCcw,
+  'return-approvals': RotateCcw,
+  'promotion-approvals': BadgePercent,
+  'cms-reviews': Images,
+  'review-moderation': Star,
+  'notification-failures': TriangleAlert,
+  'notifications-due': Bell,
+  'reported-reviews': TriangleAlert,
   products: Package,
   support: Headset,
 };
@@ -64,17 +81,11 @@ export function Rankings({ request }: { request: DashboardRequest }) {
                     <tr key={item.name}>
                       <td>
                         <div className="ranked-product">
-                          <span
-                            aria-hidden="true"
+                          <ProductImage
                             className="product-image"
-                            style={{
-                              backgroundImage: 'url(' + sprite + ')',
-                              backgroundPosition:
-                                (item.imageIndex % 3) * 50 +
-                                '% ' +
-                                Math.floor(item.imageIndex / 3) * 50 +
-                                '%',
-                            }}
+                            src={item.image}
+                            spriteIndex={item.imageIndex}
+                            alt={item.name}
                           />
                           <div className="table-vendor">
                             <strong>{item.name}</strong>
@@ -164,6 +175,40 @@ export function OperationalOverview({ request }: { request: DashboardRequest }) 
                     </small>
                   </div>
                   <StatusBadge status={item.status} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </DashboardState>
+      </ChartCard>
+      <ChartCard title="Promotions" description="Usage and discount expense in the period">
+        <DashboardState section="promotions" request={request}>
+          {(data) => (
+            <ul className="operation-list">
+              {data.map((item) => (
+                <li key={item.name}>
+                  <div>
+                    <strong>{item.name}</strong>
+                    <small>{item.detail}</small>
+                  </div>
+                  <strong>{item.value}</strong>
+                </li>
+              ))}
+            </ul>
+          )}
+        </DashboardState>
+      </ChartCard>
+      <ChartCard title="Banners & CMS" description="Content for the future storefront">
+        <DashboardState section="cms" request={request}>
+          {(data) => (
+            <ul className="operation-list">
+              {data.map((item) => (
+                <li key={item.name}>
+                  <div>
+                    <strong>{item.name}</strong>
+                    <small>{item.detail}</small>
+                  </div>
+                  <strong>{item.value}</strong>
                 </li>
               ))}
             </ul>

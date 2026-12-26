@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, Eye, EyeOff, LoaderCircle, LockKeyhole, Mail } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -6,7 +7,38 @@ import { Button } from '@/components/ui/button';
 import { env } from '@/config/env';
 import { useLogin } from '../hooks/use-auth';
 import { loginSchema } from '../schemas/login';
+import { demoUsers } from '../services/auth';
 import type { LoginCredentials } from '../types';
+
+/** Development only: try restricted roles as a synthetic admin. Never rendered in production builds. */
+function DemoSignIn({ login }: { login: ReturnType<typeof useLogin> }) {
+  const [userId, setUserId] = useState('');
+  const users = useQuery({ queryKey: ['demo-users'], queryFn: demoUsers });
+
+  return (
+    <div className="form-field">
+      <label htmlFor="demo-admin">Development only: sign in as a demo admin</label>
+      <div className="login-input">
+        <select id="demo-admin" value={userId} onChange={(e) => setUserId(e.target.value)}>
+          <option value="">{users.isError ? 'Demo admins unavailable' : 'Choose an admin'}</option>
+          {users.data?.map((user) => (
+            <option key={user.id} value={user.id}>
+              {user.name} ({user.roles.join(', ') || 'no role'}
+              {user.status === 'ACTIVE' ? '' : `, ${user.status.toLowerCase()}`})
+            </option>
+          ))}
+        </select>
+        <Button
+          variant="ghost"
+          disabled={!userId || login.isPending}
+          onClick={() => login.mutate({ demoUserId: userId })}
+        >
+          Sign in as
+        </Button>
+      </div>
+    </div>
+  );
+}
 
 export default function LoginPage() {
   const [visible, setVisible] = useState(false);
@@ -101,6 +133,7 @@ export default function LoginPage() {
           )}
         </Button>
       </form>
+      {import.meta.env.DEV && <DemoSignIn login={login} />}
     </section>
   );
 }

@@ -48,7 +48,7 @@ export function Bulk({
           />
         )
       )}
-      <Button
+      <Button permission="customers.update"
         disabled={save.isPending}
         onClick={() => {
           if (confirm(op + ' for ' + ids.length + ' customer(s)?'))
@@ -127,7 +127,7 @@ export function ReviewDialog({
               <p>
                 Existing purchases and balances are preserved. Closed accounts cannot be reopened.
               </p>
-              <Button
+              <Button permission="customers.update"
                 disabled={!data.reason.trim() || save.isPending}
                 onClick={() => {
                   if (confirm('Confirm account change to ' + target + '?'))

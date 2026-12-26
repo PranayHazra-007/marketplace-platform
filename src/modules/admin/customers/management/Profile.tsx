@@ -17,6 +17,9 @@ import {
   Select,
   Modal,
 } from '../shared/UI';
+import { ReturnsPanel } from '../../returns-refunds/shared/ReturnsPanel';
+import { ReviewsPanel } from '../../reviews/shared/ReviewsPanel';
+import { Go as PaymentGo } from '../../payments/shared/UI';
 import { money, type Note, type Customer } from '../shared/domain';
 import { ReviewDialog } from './List';
 const tabs = [
@@ -132,7 +135,7 @@ function RecordView({ id }: { id: string }) {
                 value={filter}
                 set={change}
               />
-              <Button onClick={() => edit({})}>Add internal note</Button>
+              <Button permission="customers.update" onClick={() => edit({})}>Add internal note</Button>
             </div>
             {notes
               .filter((n) => !filter || filter === n.category)
@@ -190,14 +193,21 @@ function RecordView({ id }: { id: string }) {
             }}
           />
           {p.status !== 'Closed' && (
-            <Button onClick={() => set({ id, target: 'Assign' })}>Manage groups</Button>
+            <Button permission="customers.update" onClick={() => set({ id, target: 'Assign' })}>Manage groups</Button>
           )}
         </Panel>
       )}
       {tab === 4 && (
         <>
           <Go to={'purchase-history/' + id}>Purchase history</Go>
+          <PaymentGo to={'transactions?customerId=' + id}>Payment history</PaymentGo>
+          <PaymentGo to={'/admin/shipping/shipments?customerId=' + id}>Shipments</PaymentGo>
+          <PaymentGo to={'/admin/returns-refunds/requests/create?customer=' + p.code}>
+            Create mock return
+          </PaymentGo>
           <Table fixed={fixed} resource="customers/purchase-history" />
+          <ReturnsPanel filter={{ customerId: id }} />
+          <ReviewsPanel filter={{ customerId: id }} title="Reviews written by this customer" />
         </>
       )}
       {tab === 5 && (
@@ -254,7 +264,7 @@ function RecordView({ id }: { id: string }) {
               onChange={(e) => edit({ ...note, content: e.target.value })}
             />
           </label>
-          <Button
+          <Button permission="customers.update"
             disabled={save.isPending}
             onClick={() =>
               save.mutate(

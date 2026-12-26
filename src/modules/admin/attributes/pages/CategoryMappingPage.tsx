@@ -244,7 +244,7 @@ function MappingEditor({
             </FilterDropdown>
           </label>
           <div>
-            <Button
+            <Button permission="catalog.attributes.update"
               variant="outline"
               disabled={!newAttribute}
               onClick={() => {
@@ -256,7 +256,7 @@ function MappingEditor({
             </Button>
           </div>
           <div>
-            <Button
+            <Button permission="catalog.attributes.update"
               variant="outline"
               disabled={
                 !groups
@@ -358,7 +358,7 @@ function MappingEditor({
                   From {source.name}
                   {rules.required ? ' · Required' : ''}
                 </span>
-                <Button
+                <Button permission="catalog.attributes.update"
                   size="sm"
                   variant="outline"
                   disabled={current.has(attribute.id)}
@@ -366,7 +366,7 @@ function MappingEditor({
                 >
                   Override {attribute.name}
                 </Button>
-                <Button
+                <Button permission="catalog.attributes.update"
                   size="sm"
                   variant="ghost"
                   disabled={current.get(attribute.id)?.excluded === true}
@@ -401,7 +401,7 @@ function MappingEditor({
           </p>
         )}
         <div>
-          <Button variant="outline" disabled={!source || sourceBusy} onClick={() => void copy()}>
+          <Button permission="catalog.attributes.update" variant="outline" disabled={!source || sourceBusy} onClick={() => void copy()}>
             <Copy /> {sourceBusy ? 'Copying…' : 'Copy direct mappings'}
           </Button>
         </div>
@@ -451,7 +451,7 @@ function MappingEditor({
         >
           Reset draft
         </Button>
-        <Button
+        <Button permission="catalog.attributes.update"
           disabled={!dirty || save.isPending}
           onClick={() =>
             save.mutate(
@@ -591,7 +591,7 @@ function MappingOverrides({
                 ))}
               </div>
               <div>
-                <Button
+                <Button permission="catalog.attributes.update"
                   size="sm"
                   variant="outline"
                   disabled={item.allowedValueIds === null}

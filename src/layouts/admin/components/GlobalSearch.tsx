@@ -5,14 +5,16 @@ import { SearchInput } from '@/components/forms/SearchInput';
 import { Button } from '@/components/ui/button';
 import { DialogPanel } from '@/components/ui/dialog';
 import { adminPages } from '@/config/admin-navigation';
+import { useCanOpen } from '@/shared/access-control/hooks/store';
 
 export function GlobalSearch() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const trigger = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const canOpen = useCanOpen();
   const pages = adminPages.filter(
-    (page) => page.implemented && page.label.toLowerCase().includes(query.trim().toLowerCase()),
+    (page) => page.implemented && canOpen(page.path) && page.label.toLowerCase().includes(query.trim().toLowerCase()),
   );
 
   function updateOpen(value: boolean) {

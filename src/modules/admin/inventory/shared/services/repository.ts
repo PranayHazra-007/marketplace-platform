@@ -1,3 +1,4 @@
+import { now } from '@/mocks/data/clock';
 import { allProducts, readProductState } from '@/mocks/data/products';
 import type { Product } from '@/modules/admin/products/types';
 import type {
@@ -8,7 +9,6 @@ import type {
 import { InventoryRuleError } from '../types';
 
 const storageKey = 'commerce-admin-inventory-v1';
-const now = () => new Date().toISOString();
 const id = (kind: string) => kind + '-' + crypto.randomUUID();
 const ref = (prefix: string) => prefix + '-' + new Date().toISOString().slice(0, 10).replaceAll('-', '') + '-' + crypto.randomUUID().slice(0, 6).toUpperCase();
 const defaultSettings: InventorySettings = {
@@ -27,9 +27,10 @@ function initialState(): InventoryState {
   const stamp = new Date().toISOString();
   const records: InventoryRecord[] = [];
   const movements: StockMovement[] = [];
+  const legacyStock = new Map(readProductState().stock.map((item) => [item.skuId, item.quantity]));
   for (const product of catalog) {
     for (const sku of product.skus) {
-      const legacy = readProductState().stock.find((item) => item.skuId === sku.id)?.quantity ?? 0;
+      const legacy = legacyStock.get(sku.id) ?? 0;
       const split = sku.code === 'EL-1042' ? Math.floor(legacy * 0.3) : 0;
       const parts = split > 0
         ? [{ locationId: 'location-central', onHand: legacy - split }, { locationId: 'location-east', onHand: split }]
@@ -91,10 +92,13 @@ function read(): InventoryState {
   state.settings = { ...defaultSettings, ...state.settings };
   const catalog = allProducts();
   const stamp = now();
+  const counted = new Set(state.records.map((item) => item.skuId));
+  let legacyStock: Map<string, number> | undefined;
   for (const product of catalog) {
     for (const sku of product.skus) {
-      if (!state.records.some((item) => item.skuId === sku.id)) {
-        const existing = readProductState().stock.find((item) => item.skuId === sku.id);
+      if (!counted.has(sku.id)) {
+        legacyStock ??= new Map(readProductState().stock.map((item) => [item.skuId, item.quantity]));
+        const existing = legacyStock.has(sku.id) ? { quantity: legacyStock.get(sku.id)! } : undefined;
         const record: InventoryRecord = {
           id: 'inventory-' + sku.id + '-' + state.settings.defaultLocationId,
           productId: product.id, skuId: sku.id, sellerId: product.sellerId,

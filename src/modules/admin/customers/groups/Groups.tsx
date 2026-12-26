@@ -108,7 +108,7 @@ function GroupPage({ initial: g, back }: { initial: Group; back: () => void }) {
             keys={['discount', 'coupon', 'shipping', 'priority', 'multiplier']}
           />
         </Panel>
-        <Button
+        <Button permission="customers.update"
           disabled={editor.pending}
           onClick={() => editor.submit({ action: 'group', data }, 'groups/')}
         >
@@ -136,7 +136,7 @@ function GroupPage({ initial: g, back }: { initial: Group; back: () => void }) {
       <div className="cu-line">
         <h2>{assign ? 'Select customers to add' : 'Group members'}</h2>
         {g.active && (
-          <Button onClick={() => toggle(!assign)}>
+          <Button permission="customers.update" onClick={() => toggle(!assign)}>
             {assign ? 'Back to members' : 'Assign customers'}
           </Button>
         )}
@@ -148,7 +148,7 @@ function GroupPage({ initial: g, back }: { initial: Group; back: () => void }) {
         fixed={assign ? { excludeGroup: g.id } : { group: g.id }}
         to={(r) => 'list/' + r.id}
         bulk={(ids, clear) => (
-          <Button
+          <Button permission="customers.update"
             disabled={save.isPending}
             onClick={() => members(ids, clear, assign ? 'Assign' : 'Remove')}
           >

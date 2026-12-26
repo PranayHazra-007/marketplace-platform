@@ -97,9 +97,10 @@ export class CategoryRuleError extends Error {
   }
 }
 
+let seeded: CategoryRecord[] | undefined;
 export function readCategories(): CategoryRecord[] {
   const saved = localStorage.getItem(storageKey);
-  if (saved === null) return seedCategories();
+  if (saved === null) return (seeded ??= seedCategories()).map((record) => ({ ...record }));
   const parsed = categoryRecordSchema.array().safeParse(JSON.parse(saved));
   if (!parsed.success)
     throw new CategoryRuleError('The saved demo categories could not be read.', 500);

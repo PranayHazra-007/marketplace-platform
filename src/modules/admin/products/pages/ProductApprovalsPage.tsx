@@ -100,17 +100,17 @@ export default function ProductApprovalsPage() {
                   </td>
                   <td>
                     <div className="product-actions">
-                      <Button
+                      <Button permission="catalog.products.approve"
                         size="sm"
                         variant="outline"
                         onClick={() => void act(product.id, 'review')}
                       >
                         Start review
                       </Button>
-                      <Button size="sm" onClick={() => void act(product.id, 'approve')}>
+                      <Button permission="catalog.products.approve" size="sm" onClick={() => void act(product.id, 'approve')}>
                         Approve
                       </Button>
-                      <Button
+                      <Button permission="catalog.products.reject"
                         size="sm"
                         variant="destructive"
                         onClick={() => void act(product.id, 'reject')}

@@ -80,10 +80,10 @@ export default function AttributeDetailsPage() {
           ))}
         </dl>
         <div className="attribute-inline">
-          <Button variant="outline" onClick={() => setAction(a.active ? 'deactivate' : 'activate')}>
+          <Button permission="catalog.attributes.update" variant="outline" onClick={() => setAction(a.active ? 'deactivate' : 'activate')}>
             {a.active ? 'Deactivate' : 'Activate'}
           </Button>
-          <Button
+          <Button permission="catalog.attributes.create"
             variant="outline"
             disabled={duplicate.isPending}
             onClick={() =>
@@ -94,7 +94,7 @@ export default function AttributeDetailsPage() {
           >
             Duplicate
           </Button>
-          <Button variant="destructive" onClick={() => setAction('delete')}>
+          <Button permission="catalog.attributes.delete" variant="destructive" onClick={() => setAction('delete')}>
             Delete attribute
           </Button>
         </div>

@@ -1,5 +1,19 @@
+import { promotionRoutes } from '@/modules/admin/promotions/routes';
+import { notificationRoutes } from '@/modules/admin/notifications/routes';
+import { reportRoutes } from '@/modules/admin/reports-analytics/routes';
+import { cmsRoutes } from '@/modules/admin/cms/routes';
+import { reviewRoutes } from '@/modules/admin/reviews/routes';
+import { returnRoutes } from '@/modules/admin/returns-refunds/routes';
+import { shippingRoutes } from '@/modules/admin/shipping/routes';
+import { paymentRoutes } from '@/modules/admin/payments/routes';
 import { orderRoutes } from '@/modules/admin/orders/routes';
+import { supportRoutes } from '@/modules/admin/customer-support/routes';
+import { adminUserRoutes } from '@/modules/admin/admin-users/routes';
+import { rolesPermissionsRoutes } from '@/modules/admin/roles-permissions/routes';
+import { ForbiddenPage } from '@/shared/access-control/components';
 import {customerRoutes} from '@/modules/admin/customers/routes';
+import { settingsRoutes } from '@/modules/admin/settings/routes';
+import { auditRoutes } from '@/modules/admin/audit-logs/routes';
 import { lazy, Suspense } from 'react';
 import { createBrowserRouter, Navigate, Outlet } from 'react-router-dom';
 import { LoadingSkeleton } from '@/components/feedback/States';
@@ -200,7 +214,7 @@ export const router = createBrowserRouter([
   },
   {
     path: '/admin',
-    element: <ProtectedRoute roles={['SUPER_ADMIN']} />,
+    element: <ProtectedRoute roles={['SUPER_ADMIN', 'ADMIN']} />,
     children: [
       {
         element: <AdminLayout />,
@@ -321,7 +335,21 @@ export const router = createBrowserRouter([
             ],
           },
           orderRoutes,
+          paymentRoutes,
+          shippingRoutes,
+          returnRoutes,
+          promotionRoutes,
+          reviewRoutes,
+          cmsRoutes,
+          notificationRoutes,
+          reportRoutes,
           customerRoutes,
+          supportRoutes,
+          adminUserRoutes,
+          settingsRoutes,
+          auditRoutes,
+          rolesPermissionsRoutes,
+          { path: 'forbidden', element: <ForbiddenPage /> },
           {
             path: 'sellers',
             element: <Outlet />,

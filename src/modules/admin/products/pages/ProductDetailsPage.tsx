@@ -8,6 +8,7 @@ import { ErrorState, LoadingSkeleton } from '@/components/feedback/States';
 import { Button } from '@/components/ui/button';
 import { attributeService } from '@/modules/admin/attributes/services/attributes';
 import { ProductImageGallery } from '../components/ProductImageGallery';
+import { ProductRatingPanel } from '../../reviews/shared/ProductRatingPanel';
 import { productsPath } from '../constants';
 import { productQueries, useDuplicateProduct, useProductAction } from '../hooks/use-products';
 import { inr, productGalleryImages, productSpriteIndex, statusLabel } from '../utils/products';
@@ -92,7 +93,7 @@ export default function ProductDetailsPage() {
             <Pencil /> Edit
           </Link>
         </Button>
-        <Button variant="outline" onClick={() => void duplicate.mutateAsync(id)}>
+        <Button permission="catalog.products.create" variant="outline" onClick={() => void duplicate.mutateAsync(id)}>
           <Copy /> Duplicate
         </Button>
       </PageHeader>
@@ -147,28 +148,28 @@ export default function ProductDetailsPage() {
           </div>
           <div className="product-detail-actions">
             {(product.approval === 'pending-review' || product.approval === 'under-review') && (
-              <Button size="sm" onClick={() => void update('approve')}>Approve</Button>
+              <Button permission="catalog.products.approve" size="sm" onClick={() => void update('approve')}>Approve</Button>
             )}
             {product.sellerId && product.approval !== 'approved' && (
-              <Button size="sm" variant="outline" onClick={() => void update('review')}>
+              <Button permission="catalog.products.approve" size="sm" variant="outline" onClick={() => void update('review')}>
                 Start review
               </Button>
             )}
             {(product.approval === 'pending-review' || product.approval === 'under-review') && (
-              <Button size="sm" variant="outline" onClick={() => void update('reject')}>Reject</Button>
+              <Button permission="catalog.products.reject" size="sm" variant="outline" onClick={() => void update('reject')}>Reject</Button>
             )}
             {product.publication !== 'published' && product.publication !== 'archived' &&
               (!product.sellerId || product.approval === 'approved') && (
-                <Button size="sm" variant="outline" onClick={() => void update('publish')}>
+                <Button permission="catalog.products.publish" size="sm" variant="outline" onClick={() => void update('publish')}>
                   Publish
                 </Button>
               )}
             {product.publication === 'published' && (
-              <Button size="sm" variant="outline" onClick={() => void update('unpublish')}>
+              <Button permission="catalog.products.publish" size="sm" variant="outline" onClick={() => void update('unpublish')}>
                 Unpublish
               </Button>
             )}
-            <Button
+            <Button permission="catalog.products.update"
               size="sm"
               variant="outline"
               onClick={() => void update(product.featured ? 'unfeature' : 'feature')}
@@ -176,18 +177,22 @@ export default function ProductDetailsPage() {
               <Star /> {product.featured ? 'Remove featured' : 'Feature'}
             </Button>
             {product.publication !== 'archived' && (
-              <Button size="sm" variant="outline" onClick={() => void update('archive')}>
+              <Button permission="catalog.products.publish" size="sm" variant="outline" onClick={() => void update('archive')}>
                 Archive
               </Button>
             )}
             {product.publication !== 'published' && product.totalStock === 0 && (
-              <Button size="sm" variant="destructive" onClick={() => void update('delete')}>
+              <Button permission="catalog.products.delete" size="sm" variant="destructive" onClick={() => void update('delete')}>
                 Delete product
               </Button>
             )}
           </div>
         </div>
       </section>
+
+      <div className="cu">
+        <ProductRatingPanel productId={product.id} />
+      </div>
 
       <section className="surface product-detail-content-card">
         <div className="product-detail-tabs" role="tablist" aria-label="Product details">

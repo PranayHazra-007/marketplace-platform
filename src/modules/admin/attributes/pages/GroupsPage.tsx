@@ -117,10 +117,10 @@ export default function GroupsPage() {
                         Edit and assign attributes
                       </Link>
                     </Button>
-                    <Button variant="outline" onClick={() => setPending({ group, remove: false })}>
+                    <Button permission="catalog.attributes.update" variant="outline" onClick={() => setPending({ group, remove: false })}>
                       {group.active ? 'Deactivate' : 'Activate'}
                     </Button>
-                    <Button variant="ghost" onClick={() => setPending({ group, remove: true })}>
+                    <Button permission="catalog.attributes.delete" variant="ghost" onClick={() => setPending({ group, remove: true })}>
                       Delete group
                     </Button>
                   </div>

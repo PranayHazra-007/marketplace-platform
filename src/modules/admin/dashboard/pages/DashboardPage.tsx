@@ -97,7 +97,7 @@ export default function DashboardPage() {
         >
           <RefreshCw className={refreshing ? 'spin' : undefined} />
         </Button>
-        <Button disabled={exporting} onClick={() => void exportCsv()}>
+        <Button permission="dashboard.export" disabled={exporting} onClick={() => void exportCsv()}>
           <Download />
           {exporting ? 'Exporting…' : 'Export report'}
         </Button>

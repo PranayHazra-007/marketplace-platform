@@ -1,11 +1,15 @@
-import {hasOrderReferences} from './order-store'
+import { hasOrderReferences } from './order-store';
 import { readCategories } from './categories';
 import { seedBrandRecords } from './brands';
 import { readBrandSnapshot } from './brand-storage';
 import { readAttributeState, categoryConfiguration } from './attributes';
 import { validateProductField } from '@/modules/admin/attributes/utils/domain';
 import { productSellers } from '@/modules/admin/products/constants';
-import { sellerAccountExists, sellerCanAcceptCatalogWork, sellerOptions } from '@/mocks/data/sellers';
+import {
+  sellerAccountExists,
+  sellerCanAcceptCatalogWork,
+  sellerOptions,
+} from '@/mocks/data/sellers';
 import { productSchema } from '@/modules/admin/products/schemas';
 import type {
   ApprovalEvent,
@@ -18,6 +22,7 @@ import type {
   Sku,
   StockRecord,
 } from '@/modules/admin/products/types';
+import { demoCatalog, mediaFor, seedArt, upgradeProductPhotos } from './products-demo';
 import type { CategoryRecord } from '@/modules/admin/categories/types';
 import type { Brand } from '@/modules/admin/brands/types';
 
@@ -37,6 +42,8 @@ type State = {
   skus: Sku[];
   stock: StockRecord[];
   history: Record<string, ApprovalEvent[]>;
+  /** Set once the 500 extra demo products were added, so deleting them stays final. */
+  demoCatalog?: boolean;
 };
 const stamp = '2026-11-20T10:00:00.000Z';
 const cats = readCategories();
@@ -354,7 +361,26 @@ function seed(): State {
   }
   void size;
   void color;
-  return { products, skus, stock, history: {} };
+  return withDemoCatalog({ products, skus, stock, history: {} });
+}
+/** Adds the extra demo products once and gives the first demo products a picture. */
+function withDemoCatalog(state: State): State {
+  const known = new Set(state.products.map((item) => item.id));
+  const extra = demoCatalog(
+    (id) => cats.find((item) => item.id === id)?.id,
+    (slug) => brand(slug),
+  );
+  const fresh = extra.products.filter((item) => !known.has(item.id));
+  const skuIds = new Set(fresh.flatMap((item) => item.skuIds));
+  state.products.push(...fresh);
+  state.skus.push(...extra.skus.filter((item) => skuIds.has(item.id)));
+  state.stock.push(...extra.stock.filter((item) => skuIds.has(item.skuId)));
+  for (const product of state.products) {
+    const art = seedArt[product.id];
+    if (art && !product.media.length) product.media = mediaFor(product.id, product.name, art);
+  }
+  state.demoCatalog = true;
+  return state;
 }
 function read(): State {
   try {
@@ -364,7 +390,7 @@ function read(): State {
       let migrated = false;
       state.products = state.products.map((product) => {
         const record = product as ProductRecord & Record<string, unknown>;
-        if (record.weightGrams === undefined) migrated = true;
+        if (upgradeProductPhotos(product) || record.weightGrams === undefined) migrated = true;
         return {
           ...product,
           weightGrams: (record.weightGrams as number | null | undefined) ?? null,
@@ -376,6 +402,10 @@ function read(): State {
           warrantyDuration: (record.warrantyDuration as string | undefined) ?? '',
         };
       });
+      if (!state.demoCatalog) {
+        withDemoCatalog(state);
+        migrated = true;
+      }
       if (migrated) write(state);
       return state;
     }
@@ -406,8 +436,9 @@ function enrich(
   record: ProductRecord,
   categoryRecords: CategoryRecord[],
   brandRecords: Brand[],
+  inventoryQuantities = inventoryQuantitiesBySku(),
+  sellers = sellerOptions(),
 ): Product {
-  const inventoryQuantities = inventoryQuantitiesBySku();
   const skus = state.skus
     .filter((item) => record.skuIds.includes(item.id))
     .map((sku) => ({
@@ -417,14 +448,14 @@ function enrich(
         state.stock.find((entry) => entry.skuId === sku.id)?.quantity ??
         0,
     }));
-  const quantities = skus.map(
-    (sku) => sku.stockQuantity ?? 0,
-  );
+  const quantities = skus.map((sku) => sku.stockQuantity ?? 0);
   const totalStock = quantities.reduce((sum, value) => sum + value, 0);
   const threshold = skus.reduce((sum, sku) => sum + sku.lowStockThreshold, 0);
   const category = categoryRecords.find((item) => item.id === record.categoryId);
   const brand = brandRecords.find((item) => item.id === record.brandId);
-  const seller = sellerOptions().find((item) => item.id === record.sellerId) ?? productSellers.find((item) => item.id === record.sellerId);
+  const seller =
+    sellers.find((item) => item.id === record.sellerId) ??
+    productSellers.find((item) => item.id === record.sellerId);
   return {
     ...record,
     skus,
@@ -450,7 +481,10 @@ function inventoryQuantitiesBySku() {
     };
     for (const record of parsed.records ?? []) {
       if (!record.skuId) continue;
-      const available = Math.max(0, (record.onHand ?? 0) - (record.reserved ?? 0) - (record.unavailable ?? 0));
+      const available = Math.max(
+        0,
+        (record.onHand ?? 0) - (record.reserved ?? 0) - (record.unavailable ?? 0),
+      );
       result.set(record.skuId, (result.get(record.skuId) ?? 0) + available);
     }
   } catch {
@@ -459,7 +493,7 @@ function inventoryQuantitiesBySku() {
   return result;
 }
 function hasInventoryDependencies(skuIds: string[]) {
-  if(hasOrderReferences(skuIds))return true;
+  if (hasOrderReferences(skuIds)) return true;
   try {
     const raw = localStorage.getItem('commerce-admin-inventory-v1');
     if (!raw) return false;
@@ -468,10 +502,18 @@ function hasInventoryDependencies(skuIds: string[]) {
       movements?: { skuId?: string }[];
       reservations?: { skuId?: string; status?: string }[];
     };
-    return skuIds.some((skuId) =>
-      (parsed.records ?? []).some((item) => item.skuId === skuId && ((item.onHand ?? 0) > 0 || (item.reserved ?? 0) > 0 || (item.unavailable ?? 0) > 0)) ||
-      (parsed.movements ?? []).some((item) => item.skuId === skuId) ||
-      (parsed.reservations ?? []).some((item) => item.skuId === skuId && ['active', 'partially-fulfilled'].includes(item.status ?? '')),
+    return skuIds.some(
+      (skuId) =>
+        (parsed.records ?? []).some(
+          (item) =>
+            item.skuId === skuId &&
+            ((item.onHand ?? 0) > 0 || (item.reserved ?? 0) > 0 || (item.unavailable ?? 0) > 0),
+        ) ||
+        (parsed.movements ?? []).some((item) => item.skuId === skuId) ||
+        (parsed.reservations ?? []).some(
+          (item) =>
+            item.skuId === skuId && ['active', 'partially-fulfilled'].includes(item.status ?? ''),
+        ),
     );
   } catch {
     return false;
@@ -480,8 +522,12 @@ function hasInventoryDependencies(skuIds: string[]) {
 export function allProducts() {
   const state = read(),
     categoryRecords = readCategories(),
-    brandRecords = (readBrandSnapshot() ?? seedBrandRecords()) as unknown as Brand[];
-  return state.products.map((record) => enrich(state, record, categoryRecords, brandRecords));
+    brandRecords = (readBrandSnapshot() ?? seedBrandRecords()) as unknown as Brand[],
+    quantities = inventoryQuantitiesBySku(),
+    sellers = sellerOptions();
+  return state.products.map((record) =>
+    enrich(state, record, categoryRecords, brandRecords, quantities, sellers),
+  );
 }
 export function listProducts(filters: ProductFilters) {
   let items = allProducts();
@@ -640,8 +686,16 @@ export function saveProduct(input: ProductInput, id?: string) {
     );
   if (value.sellerId && !sellerAccountExists(value.sellerId))
     throw new ProductRuleError('Selected seller does not exist.', 400, 'sellerId');
-  if (value.sellerId && existing?.sellerId !== value.sellerId && !sellerCanAcceptCatalogWork(value.sellerId))
-    throw new ProductRuleError('Only active, verified sellers can receive new product assignments.', 409, 'sellerId');
+  if (
+    value.sellerId &&
+    existing?.sellerId !== value.sellerId &&
+    !sellerCanAcceptCatalogWork(value.sellerId)
+  )
+    throw new ProductRuleError(
+      'Only active, verified sellers can receive new product assignments.',
+      409,
+      'sellerId',
+    );
   const effective = categoryConfiguration(readAttributeState(), value.categoryId).effective;
   for (const item of effective) {
     const configured = value.attributeValues[item.attribute.id] ?? '';
@@ -858,9 +912,10 @@ export function actOnProduct(id: string, action: ProductAction, reason = '') {
         409,
       );
     if (
-      product.skuIds.some((skuId) =>
-        state.stock.some((stock) => stock.skuId === skuId && stock.quantity > 0) ||
-        hasInventoryDependencies([skuId]),
+      product.skuIds.some(
+        (skuId) =>
+          state.stock.some((stock) => stock.skuId === skuId && stock.quantity > 0) ||
+          hasInventoryDependencies([skuId]),
       )
     )
       throw new ProductRuleError(
@@ -912,7 +967,10 @@ export function bulkAction(ids: string[], action: ProductAction, reason = '') {
     throw new ProductRuleError('One or more selected products no longer exist.', 404);
   for (const product of products as ProductRecord[]) {
     if (action === 'submit' && product.sellerId && !sellerCanAcceptCatalogWork(product.sellerId))
-      throw new ProductRuleError('Every seller must be active and verified before submitting new products.', 409);
+      throw new ProductRuleError(
+        'Every seller must be active and verified before submitting new products.',
+        409,
+      );
     if (action === 'publish' && product.sellerId && product.approval !== 'approved')
       throw new ProductRuleError(
         'Every seller product must be approved before this bulk publish.',
@@ -923,9 +981,10 @@ export function bulkAction(ids: string[], action: ProductAction, reason = '') {
     if (
       action === 'delete' &&
       (product.publication === 'published' ||
-        product.skuIds.some((skuId) =>
-          state.stock.some((stock) => stock.skuId === skuId && stock.quantity > 0) ||
-          hasInventoryDependencies([skuId]),
+        product.skuIds.some(
+          (skuId) =>
+            state.stock.some((stock) => stock.skuId === skuId && stock.quantity > 0) ||
+            hasInventoryDependencies([skuId]),
         ))
     )
       throw new ProductRuleError(

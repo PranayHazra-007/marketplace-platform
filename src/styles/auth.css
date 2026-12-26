@@ -217,3 +217,21 @@
     font-size: 25px;
   }
 }
+.login-input select {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  padding: 9px 0;
+  outline: none;
+  background: transparent;
+}
+.form-field:has(> .login-input select) {
+  margin-top: 16px;
+}
+.login-input option {
+  background: var(--card);
+}
+.login-input select + .button {
+  width: auto;
+  flex-shrink: 0;
+}

@@ -53,6 +53,7 @@ export type TopProduct = {
   name: string;
   category: string;
   imageIndex: number;
+  image?: string;
   units: number;
   revenue: number;
   status: StockStatus;
@@ -74,11 +75,12 @@ export type InventoryAlert = {
 };
 export type Activity = {
   id: string;
-  kind: 'customer' | 'order' | 'seller' | 'payment' | 'product' | 'refund' | 'stock';
+  kind: 'customer' | 'order' | 'seller' | 'payment' | 'product' | 'refund' | 'stock' | 'shipping' | 'promotion' | 'review' | 'notification' | 'cms';
   title: string;
   description: string;
   date: string;
 };
+export type PromotionFigure = { name: string; value: string; detail: string };
 export type PendingAction = {
   key: string;
   title: string;
@@ -99,6 +101,8 @@ export type DashboardSections = {
   'inventory-alerts': InventoryAlert[];
   'recent-activities': Activity[];
   'pending-actions': PendingAction[];
+  promotions: PromotionFigure[];
+  cms: PromotionFigure[];
 };
 
 export type DashboardSection = keyof DashboardSections;

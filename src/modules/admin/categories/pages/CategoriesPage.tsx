@@ -104,7 +104,7 @@ export default function CategoriesPage() {
         >
           <RefreshCw className={refreshing ? 'spin' : undefined} />
         </Button>
-        <Button variant="outline" disabled={exporting} onClick={() => void exportCsv()}>
+        <Button permission="catalog.categories.export" variant="outline" disabled={exporting} onClick={() => void exportCsv()}>
           <Download /> {exporting ? 'Exporting…' : 'Export CSV'}
         </Button>
         <Button asChild>

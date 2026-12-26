@@ -15,4 +15,4 @@ return <Page title="Order settings" description="Use {SEQ} for the next number. 
 {Object.entries(sections).map(([title,keys])=><Panel key={title} title={title}><Fields data={value} set={set} keys={keys} choices={{reserveAt:['Confirmation','Allocation'],strategy:['Default first','Largest stock']}}/></Panel>)}
 <Panel title="Warehouse controls"><Facts data={{Picking:w.requirePicking,Packing:w.requirePacking,Dispatch:w.requireDispatchConfirmation,'Partial dispatch':w.allowPartialDispatch}}/><Go to="/admin/warehouses/settings">Warehouse settings</Go></Panel>
 {!parsed.success&&<p role="alert">{parsed.error.issues[0].message}</p>}
-<Button disabled={!draft||!parsed.success||op.pending} onClick={()=>op.run({action:'settings',settings:value},()=>set(undefined))}>Save settings</Button></Page>}
+<Button permission="orders.manage" disabled={!draft||!parsed.success||op.pending} onClick={()=>op.run({action:'settings',settings:value},()=>set(undefined))}>Save settings</Button></Page>}

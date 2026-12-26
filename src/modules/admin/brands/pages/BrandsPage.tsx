@@ -110,7 +110,7 @@ export default function BrandsPage() {
         >
           <RefreshCw className={refreshing ? 'spin' : undefined} />
         </Button>
-        <Button variant="outline" disabled={exporting} onClick={() => void download()}>
+        <Button permission="catalog.brands.export" variant="outline" disabled={exporting} onClick={() => void download()}>
           <Download /> {exporting ? 'Exporting…' : 'Export CSV'}
         </Button>
         <Button asChild>

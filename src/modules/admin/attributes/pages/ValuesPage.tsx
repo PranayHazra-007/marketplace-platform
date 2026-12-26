@@ -99,10 +99,10 @@ export default function ValuesPage() {
           </Button>
           {allowed && (
             <>
-              <Button variant="outline" onClick={() => setBulk(true)}>
+              <Button permission="catalog.attributes.update" variant="outline" onClick={() => setBulk(true)}>
                 Bulk add values
               </Button>
-              <Button onClick={() => setEditor({})}>
+              <Button permission="catalog.attributes.update" onClick={() => setEditor({})}>
                 <Plus /> Add value
               </Button>
             </>
@@ -172,7 +172,7 @@ export default function ValuesPage() {
                           </td>
                           <td>
                             <div className="attribute-inline">
-                              <Button
+                              <Button permission="catalog.attributes.update"
                                 size="sm"
                                 variant="outline"
                                 aria-label={'Edit ' + value.label}
@@ -180,7 +180,7 @@ export default function ValuesPage() {
                               >
                                 Edit
                               </Button>
-                              <Button
+                              <Button permission="catalog.attributes.update"
                                 size="sm"
                                 variant="ghost"
                                 aria-label={
@@ -371,7 +371,7 @@ function ValueEditor({
                 <span className="attribute-swatch">
                   <img src={image} alt="Swatch preview" />
                 </span>
-                <Button variant="outline" size="sm" onClick={() => setValue('image', null)}>
+                <Button permission="catalog.attributes.update" variant="outline" size="sm" onClick={() => setValue('image', null)}>
                   Remove image
                 </Button>
               </div>
@@ -478,7 +478,7 @@ function BulkValues({
           <Button variant="outline" disabled={mutation.isPending} onClick={onClose}>
             Cancel
           </Button>
-          <Button disabled={mutation.isPending} onClick={submit}>
+          <Button permission="catalog.attributes.update" disabled={mutation.isPending} onClick={submit}>
             Add values
           </Button>
         </div>

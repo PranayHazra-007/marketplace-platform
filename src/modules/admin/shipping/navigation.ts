@@ -1,0 +1,46 @@
+import {
+  Activity,
+  ArrowLeftRight,
+  ChartColumn,
+  CircleX,
+  Handshake,
+  IndianRupee,
+  LayoutDashboard,
+  Map,
+  MapPin,
+  PackageCheck,
+  Settings,
+  Truck,
+  UserCheck,
+} from 'lucide-react';
+
+export const shippingNavigation = [
+  { label: 'Overview', slug: 'shipping/overview', icon: LayoutDashboard, implemented: true },
+  { label: 'All Shipments', slug: 'shipping/shipments', icon: Truck, implemented: true },
+  { label: 'Shipping Partners', slug: 'shipping/partners', icon: Handshake, implemented: true },
+  { label: 'Shipping Zones', slug: 'shipping/zones', icon: Map, implemented: true },
+  {
+    label: 'PIN Code Serviceability',
+    slug: 'shipping/serviceability',
+    icon: MapPin,
+    implemented: true,
+  },
+  { label: 'Shipping Rates', slug: 'shipping/rates', icon: IndianRupee, implemented: true },
+  { label: 'Pickup Management', slug: 'shipping/pickups', icon: PackageCheck, implemented: true },
+  {
+    label: 'Delivery Assignments',
+    slug: 'shipping/assignments',
+    icon: UserCheck,
+    implemented: true,
+  },
+  { label: 'Shipment Tracking', slug: 'shipping/tracking', icon: Activity, implemented: true },
+  {
+    label: 'Failed Deliveries',
+    slug: 'shipping/failed-deliveries',
+    icon: CircleX,
+    implemented: true,
+  },
+  { label: 'RTO Management', slug: 'shipping/rto', icon: ArrowLeftRight, implemented: true },
+  { label: 'Shipping Reports', slug: 'shipping/reports', icon: ChartColumn, implemented: true },
+  { label: 'Shipping Settings', slug: 'shipping/settings', icon: Settings, implemented: true },
+] as const;

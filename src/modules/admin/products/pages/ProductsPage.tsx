@@ -224,7 +224,7 @@ export default function ProductsPage() {
         >
           <RefreshCw className={refreshing ? 'spin' : undefined} />
         </Button>
-        <Button variant="outline" onClick={() => void exportCsv()}>
+        <Button permission="catalog.products.export" variant="outline" onClick={() => void exportCsv()}>
           <Download /> Export CSV
         </Button>
         <Button asChild>
@@ -447,7 +447,7 @@ export default function ProductsPage() {
         {selected.length > 0 && (
           <div className="product-toolbar">
             <strong>{selected.length} selected</strong>
-            <Button size="sm" variant="outline" onClick={() => void exportCsv(true)}>
+            <Button permission="catalog.products.export" size="sm" variant="outline" onClick={() => void exportCsv(true)}>
               <Download /> Export selected
             </Button>
             {(

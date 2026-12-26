@@ -1,0 +1,41 @@
+import {
+  BookOpenText,
+  FileText,
+  FolderOpen,
+  Footprints,
+  Images,
+  LayoutDashboard,
+  LayoutTemplate,
+  ListTree,
+  Megaphone,
+  Menu,
+  Search,
+  Settings,
+  SlidersHorizontal,
+  CalendarClock,
+  Package,
+} from 'lucide-react';
+
+const item = <I>(label: string, page: string, icon: I) => ({
+  label,
+  slug: 'cms/' + page,
+  icon,
+  implemented: true,
+});
+export const cmsNavigation = [
+  item('Overview', 'overview', LayoutDashboard),
+  item('Homepage Builder', 'homepage', LayoutTemplate),
+  item('Banners', 'banners', Images),
+  item('Hero Sliders', 'hero-sliders', SlidersHorizontal),
+  item('Featured Categories', 'featured-categories', ListTree),
+  item('Featured Products', 'featured-products', Package),
+  item('Promotional Sections', 'promotional-sections', Megaphone),
+  item('Navigation Menus', 'navigation', Menu),
+  item('Footer Management', 'footer', Footprints),
+  item('Pages', 'pages', FileText),
+  item('Blogs & Articles', 'blogs', BookOpenText),
+  item('Media Library', 'media', FolderOpen),
+  item('SEO Management', 'seo', Search),
+  item('Publishing & Scheduling', 'publishing', CalendarClock),
+  item('CMS Settings', 'settings', Settings),
+];

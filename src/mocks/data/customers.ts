@@ -1,4 +1,4 @@
-import {asPurchase,orderVersion,readOrders} from './order-store';
+import { asPurchase, orderVersion, readOrders } from './order-store';
 import { dayKey, dayNumber, shiftDay, todayKey } from '@/modules/admin/dashboard/utils/dates';
 import {
   daysAgo,
@@ -234,15 +234,16 @@ export function saveCustomers(state: State) {
 }
 export function purchaseStats(rows: OrderRecord[], unknown = false): Stats {
   const completed = rows.filter((o) => o.status === 'Delivered'),
-    returned = rows.filter((o) => o.status === 'Returned').length,
+    returned = rows.filter((o) => o.status === 'Returned' || o.returnedUnits).length,
     cancelled = rows.filter((o) => o.status === 'Cancelled').length;
-  const spending = completed.reduce((s, o) => s + o.total, 0);
+  const spending = completed.reduce((s, o) => s + o.total - o.refund, 0),
+    closed = completed.length + cancelled + rows.filter((o) => o.status === 'Returned').length;
   return {
     orders: unknown ? null : rows.length,
     completed: unknown ? null : completed.length,
     cancelled: unknown ? null : cancelled,
     returned: unknown ? null : returned,
-    pending: unknown ? null : rows.length - returned - cancelled - completed.length,
+    pending: unknown ? null : rows.length - closed,
     spending: unknown ? null : spending,
     average: completed.length ? Math.round((spending * 100) / completed.length) / 100 : null,
     firstPurchase: completed[0]?.date ?? '',
@@ -250,7 +251,7 @@ export function purchaseStats(rows: OrderRecord[], unknown = false): Stats {
     returnRate: rows.length ? (100 * returned) / rows.length : null,
   };
 }
-function legacyHistory(start:string) {
+function legacyHistory(start: string) {
   const orders: OrderRecord[] = [],
     byId = new Map<string, OrderRecord[]>(),
     base = new Map<string, Customer>();
@@ -266,20 +267,27 @@ function legacyHistory(start:string) {
       base.get(id)!.lastActivity = o.date;
     }
   }
-return {orders,byId,base}
+  return { orders, byId, base };
 }
-let original:ReturnType<typeof legacyHistory>|undefined,legacyKey=''
-function history(start:string){
-if(!original||legacyKey!==start+todayKey()){original=legacyHistory(start);legacyKey=start+todayKey()}
-const {base}=original,orders=original.orders.slice(),byId=new Map(original.byId)
-for(const order of readOrders().orders){
-    const row=asPurchase(order),id=String(row.customerId)
-    orders.push(row)
-    byId.set(id,(byId.get(id)??[]).slice())
-    byId.get(id)!.push(row)
+let original: ReturnType<typeof legacyHistory> | undefined,
+  legacyKey = '';
+function history(start: string) {
+  if (!original || legacyKey !== start + todayKey()) {
+    original = legacyHistory(start);
+    legacyKey = start + todayKey();
   }
-  orders.sort((a,b)=>a.date.localeCompare(b.date))
-  
+  const { base } = original,
+    orders = original.orders.slice(),
+    byId = new Map(original.byId);
+  for (const order of readOrders().orders) {
+    const row = asPurchase(order),
+      id = String(row.customerId);
+    orders.push(row);
+    byId.set(id, (byId.get(id) ?? []).slice());
+    byId.get(id)!.push(row);
+  }
+  orders.sort((a, b) => a.date.localeCompare(b.date));
+
   return { orders, byId, base };
 }
 let records: ReturnType<typeof history>,
@@ -287,7 +295,7 @@ let records: ReturnType<typeof history>,
 function project(state: State) {
   const now = todayKey();
   const previous = snapshot;
-  const revisionKey=state.start+now+orderVersion();
+  const revisionKey = state.start + now + orderVersion();
   const reusable =
     previous &&
     windowKey === revisionKey &&
@@ -376,10 +384,10 @@ let snapshot: ReturnType<typeof project> | undefined,
   revision = '';
 export function customerData() {
   const raw = localStorage.getItem(key),
-    version = todayKey() + raw+orderVersion();
+    version = todayKey() + raw + orderVersion();
   if (!snapshot || version !== revision) {
     snapshot = project(readCustomers());
-    revision = todayKey() + localStorage.getItem(key)+orderVersion();
+    revision = todayKey() + localStorage.getItem(key) + orderVersion();
   }
   return snapshot;
 }

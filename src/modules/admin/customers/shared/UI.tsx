@@ -1,7 +1,8 @@
 import {useQuery,keepPreviousData} from '@tanstack/react-query'
 import { encodeCsv } from './csv';
 import { useState, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { canExport, canRunMenu, useAccessStore } from '@/shared/access-control/hooks/store';
 import * as Dropdown from '@radix-ui/react-dropdown-menu';
 import { Ellipsis, ArrowUpDown, ArrowDown, ArrowUp, RefreshCw, Download } from 'lucide-react';
 import { toast } from 'sonner';
@@ -128,6 +129,8 @@ export function Photo({ row, large = false }: { row: Row; large?: boolean }) {
 }
 export type Actions = Record<string, string | (() => void) | false | undefined>;
 export function Menu({ actions }: { actions: Actions }) {
+  const { pathname } = useLocation();
+  const me = useAccessStore((s) => s.me);
   return (
     <Dropdown.Root>
       <Dropdown.Trigger asChild>
@@ -139,6 +142,7 @@ export function Menu({ actions }: { actions: Actions }) {
         {Object.entries(actions).map(
           ([k, v]) =>
             v &&
+            (typeof v === 'string' || canRunMenu(me, pathname, k)) &&
             (typeof v === 'string' ? (
               <MenuItem key={k} asChild>
                 <Link to={v.startsWith('/')?v:root + v}>{k}</Link>
@@ -245,7 +249,7 @@ export function Fields<T extends object>({
                   ? 'number'
                   : k === 'color'
                     ? 'color'
-                    : ['review', 'effective', 'expires', 'birth'].includes(k)
+                    : ['review', 'effective', 'expires', 'birth', 'date', 'expected', 'from', 'to'].includes(k)
                       ? 'date'
                       : 'text'
               }
@@ -275,14 +279,14 @@ async function download(query: Query, source?:TableSource) {
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8' }));
     link.download =
-      (source?'orders-':'customers-') + (query.filters.report||source?.key || query.resource.replaceAll('/', '-')) + '.csv';
+      (source?(source.scope??'orders')+'-':'customers-') + (query.filters.report||source?.key || query.resource.replaceAll('/', '-')) + '.csv';
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   } catch (e) {
     toast.error(String(e));
   }
 }
-type TableSource={key:string;load:(filters:Filters)=>Promise<Result>}
+type TableSource={key:string;scope?:string;placeholder?:string;load:(filters:Filters)=>Promise<Result>}
 export function Table({
   source,
   resource,
@@ -314,9 +318,11 @@ export function Table({
     [ids, pick] = useState<string[]>([]),
     [view, show] = useState<Row>();
   const query = { resource, filters: { ...f, ...fixed }, preview },
-    q=useQuery({queryKey:source?['admin','orders',source.key,query.filters]:['admin','customers',query],queryFn:()=>source?source.load(query.filters):request(query),placeholderData:keepPreviousData}),
+    q=useQuery({queryKey:source?['admin',source.scope??'orders',source.key,query.filters]:['admin','customers',query],queryFn:()=>source?source.load(query.filters):request(query),placeholderData:keepPreviousData}),
     data = q.data,
     nav = useNavigate();
+  const { pathname } = useLocation();
+  const mayExport = useAccessStore((s) => canExport(s.me, pathname));
   const page = Number(f.page || 1);
   function update(next: Filters) {
     set({ ...f, page: '1', ...next });
@@ -327,7 +333,7 @@ export function Table({
     sort = f.sort || (keys.includes('Registered') ? 'Registered' : 'Date');
   const clear = () => pick([]);
   function open(r: Row) {
-    if (to) nav((source?'/admin/orders/':root)+to(r));
+    if (to) nav(to(r).startsWith('/')?to(r):(source?'/admin/orders/':root)+to(r));
     else show(r);
   }
   return (
@@ -341,7 +347,7 @@ export function Table({
               <input
                 type="search"
                 placeholder={
-                  source?'Order, customer, product or SKU':resource === 'customers'
+                  source?source.placeholder??'Order, customer, product or SKU':resource === 'customers'
                     ? 'Name, code, email or phone'
                     : resource === 'customers/purchase-history'
                       ? 'Order reference'
@@ -355,9 +361,11 @@ export function Table({
           <Button variant="outline" size="icon" aria-label="Refresh" onClick={() => q.refetch()}>
             <RefreshCw />
           </Button>
-          <Button variant="outline" onClick={() => download(query,source)}>
-            <Download /> Export CSV
-          </Button>
+          {mayExport && (
+            <Button variant="outline" onClick={() => download(query,source)}>
+              <Download /> Export CSV
+            </Button>
+          )}
           {Object.keys(f).length > 0 && (
             <Button
               variant="ghost"
@@ -428,12 +436,14 @@ export function Table({
         {bulk && !!ids.length && (
           <div className="cu-line">
             {ids.length} selected {bulk(ids, clear)}
-            <Button
-              variant="outline"
-              onClick={() => download({ resource, filters: { selected: ids.join(',') } },source)}
-            >
-              Export selected
-            </Button>
+            {mayExport && (
+              <Button
+                variant="outline"
+                onClick={() => download({ resource, filters: { selected: ids.join(',') } },source)}
+              >
+                Export selected
+              </Button>
+            )}
             <Button variant="ghost" onClick={clear}>
               Clear
             </Button>
@@ -517,7 +527,8 @@ export function Table({
                           </td>
                         )}
                         {visible.map((k, i) => {
-                          const v = r.values[k] ?? 'Unavailable';
+                          const raw = r.values[k] ?? 'Unavailable';
+                          const v = source?.scope === 'reviews' && typeof raw === 'number' && /rating$/i.test(k) ? '★'.repeat(raw) + '☆'.repeat(5 - raw) + ' ' + raw : source?.scope && typeof raw === 'number' && k.endsWith('(INR)') ? raw.toLocaleString('en-IN', { style: 'currency', currency: 'INR' }) : raw;
                           return (
                             <td key={k}>
                               <div className="cu-cell">
@@ -530,11 +541,11 @@ export function Table({
                                     {v}
                                   </button>
                                 ) : [
-                                    'Status',
+                                    'Status','Account status','Assignment status','Outcome','Effect',
                                     'Email check',
                                     'Phone check',
                                     'Payment',
-                                    'Wallet','Fulfillment','Order status',
+                                    ...(source?.scope?['Attempt status','Reconciliation','Remittance','Attempt','Pickup status','Assignment status','Shipping','Approval','Inspection','Refund status','Severity','Priority','SLA','Availability','Assignment','Moderation','Visibility','Report status','Reply status','Media status','Verified','Delivery status','Priority','Execution','Delivery state','Announcement status']:['Wallet']),'Fulfillment','Order status',
                                   ].includes(k) ? (
                                   <StatusBadge status={String(v)} />
                                 ) : (

@@ -58,7 +58,7 @@ function Tiers({ config: c }: { config: Config }) {
       <div className="cu-fields">
         {c.tiers.map((t) => (
           <div key={t.id}>
-            <Button variant="outline" onClick={() => set(t)}>
+            <Button permission="customers.update" variant="outline" onClick={() => set(t)}>
               {t.name} · {t.active ? 'Edit' : 'Inactive'}
             </Button>
             <p>
@@ -67,7 +67,7 @@ function Tiers({ config: c }: { config: Config }) {
           </div>
         ))}
       </div>
-      <Button
+      <Button permission="customers.manage"
         onClick={() =>
           set({
             id: '',
@@ -100,7 +100,7 @@ function Tiers({ config: c }: { config: Config }) {
             set={set}
             keys={['name', 'points', 'spending', 'multiplier', 'benefits', 'order', 'active']}
           />
-          <Button
+          <Button permission="customers.manage"
             disabled={save.isPending}
             onClick={() =>
               save.mutate({ action: 'tier', data: tier }, { onSuccess: () => set(undefined) })
@@ -145,11 +145,11 @@ function Account({ detail: d, config: c }: { detail: Detail; config: Config }) {
         />
         <div className="cu-line">
           <Go to={'list/' + p.id}>Customer profile</Go>
-          <Button onClick={() => start('Wallet')}>Adjust wallet</Button>
-          <Button variant="outline" onClick={() => start('Rewards')}>
+          <Button permission="customers.manage" onClick={() => start('Wallet')}>Adjust wallet</Button>
+          <Button permission="customers.manage" variant="outline" onClick={() => start('Rewards')}>
             Adjust points
           </Button>
-          <Button variant="outline" onClick={() => toggle(true)}>
+          <Button permission="customers.suspend" variant="outline" onClick={() => toggle(true)}>
             {p.frozen ? 'Unfreeze' : 'Freeze'} wallet
           </Button>
         </div>
@@ -191,7 +191,7 @@ function Account({ detail: d, config: c }: { detail: Detail; config: Config }) {
             Reason
             <input value={reason} onChange={(e) => write(e.target.value)} />
           </label>
-          <Button
+          <Button permission="customers.suspend"
             disabled={!reason.trim() || save.isPending}
             onClick={() =>
               save.mutate(
@@ -251,7 +251,7 @@ function Account({ detail: d, config: c }: { detail: Detail; config: Config }) {
             </>
           )}
           <Fields data={entry} set={set} keys={['reason', 'notes']} />
-          <Button
+          <Button permission="customers.update"
             disabled={save.isPending || !entry.reason.trim() || !entry.reference.trim()}
             onClick={() => {
               const amount =

@@ -81,7 +81,7 @@ function Edit({ initial }: { initial: typeof emptyAddress }) {
         )}
         <AddressFields value={a} set={set} />
         {error && <p role="alert">{error}</p>}
-        <Button
+        <Button permission="customers.update"
           disabled={!a.customerId || editor.pending}
           onClick={() => {
             const v = addressSchema.safeParse(a);

@@ -192,7 +192,7 @@ function AttributeDirectory() {
           >
             <RefreshCw className={refreshing ? 'spin' : undefined} />
           </Button>
-          <Button variant="outline" disabled={exporting} onClick={() => void exportCsv()}>
+          <Button permission="catalog.attributes.export" variant="outline" disabled={exporting} onClick={() => void exportCsv()}>
             <Download /> {exporting ? 'Exporting…' : 'Export CSV'}
           </Button>
           <Button asChild>
@@ -320,7 +320,7 @@ function AttributeDirectory() {
           <div className="attribute-bulk">
             <strong>{selected.size} selected</strong>
             {attributeActions.map((item) => (
-              <Button
+              <Button permission="catalog.attributes.update"
                 key={item}
                 variant={item === 'delete' ? 'destructive' : 'outline'}
                 size="sm"

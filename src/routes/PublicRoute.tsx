@@ -9,5 +9,5 @@ export function PublicRoute() {
     typeof from === 'string' && from.startsWith('/admin/') && from !== '/admin/login'
       ? from
       : '/admin/dashboard';
-  return user ? <Navigate to={user.status === 'ACTIVE' ? target : '/403'} replace /> : <Outlet />;
+  return user?.id ? <Navigate to={user.status === 'ACTIVE' ? target : '/403'} replace /> : <Outlet />;
 }
