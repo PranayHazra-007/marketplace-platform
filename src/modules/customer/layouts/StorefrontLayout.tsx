@@ -1,3 +1,4 @@
+import { useInitialize } from '../auth/hooks';
 import { useEffect } from 'react';
 import { Outlet, ScrollRestoration, useMatches } from 'react-router-dom';
 import { useStoreData, useSyncStore } from '../services/storefront';
@@ -8,6 +9,7 @@ import { ErrorState, PageSkeleton } from '../components/feedback';
 import '../storefront.css';
 export default function StorefrontLayout() {
   useSyncStore();
+  useInitialize();
   const config = useStoreData('config'),
     categories = useStoreData('categories'),
     nav = useStoreData('navigation'),

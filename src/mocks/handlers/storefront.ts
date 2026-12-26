@@ -1,3 +1,4 @@
+import { homeHandlers } from './home';
 import { http, delay, HttpResponse } from 'msw';
 import { env } from '@/config/env';
 import { categoryBySlug, publicSources } from '../data/storefront';
@@ -14,6 +15,7 @@ async function serve(load: () => unknown) {
   }
 }
 export const storefrontHandlers = [
+  ...homeHandlers,
   ...Object.entries(publicSources).map(([name, load]) => http.get(base + name, () => serve(load))),
   http.get(base + 'categories/:slug', ({ params }) =>
     serve(() => categoryBySlug(String(params.slug))),

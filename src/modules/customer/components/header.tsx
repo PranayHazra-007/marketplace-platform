@@ -1,3 +1,4 @@
+import { useLogout } from '../auth/hooks';
 import { useState, useEffect, useRef, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, NavLink } from 'react-router-dom';
 import * as Menu from '@radix-ui/react-dropdown-menu';
@@ -57,34 +58,43 @@ function Branch({ item }: { item: Category }) {
   );
 }
 function Account() {
-  const { session, set } = useCustomer();
+  const session = useCustomer((s) => s.session),
+    logout = useLogout();
   return (
     <Popover
       trigger={
         <button aria-label="Account" className="sf-flex">
           <UserRound />
-          <span>{session?.name || 'Account'}</span>
+          <span className="ca-name">{session?.name || 'Account'}</span>
           <ChevronDown size={14} />
         </button>
       }
     >
-      {(session
-        ? ['My account', 'My orders', 'Wishlist', 'Saved addresses', 'Customer support']
-        : [
-            'Login',
-            'Register',
-            'My account',
-            'My orders',
-            'Wishlist',
-            'Saved addresses',
-            'Customer support',
-          ]
-      ).map((label) => (
-        <Menu.Item disabled key={label}>
-          {label} <small>Coming soon</small>
-        </Menu.Item>
-      ))}
-      {session && <Menu.Item onSelect={() => set({ session: null })}>Log out</Menu.Item>}
+      {session ? (
+        <>
+          <Menu.Item asChild>
+            <Link to="/account">My account</Link>
+          </Menu.Item>
+          {['My orders', 'Wishlist', 'Saved addresses', 'Customer support'].map((label) => (
+            <Menu.Item disabled key={label}>
+              {label}
+              <small>Coming soon</small>
+            </Menu.Item>
+          ))}
+          <Menu.Item disabled={logout.isPending} onSelect={() => logout.mutate()}>
+            Log out
+          </Menu.Item>
+        </>
+      ) : (
+        <>
+          <Menu.Item asChild>
+            <Link to="/login">Sign in</Link>
+          </Menu.Item>
+          <Menu.Item asChild>
+            <Link to="/register">Create account</Link>
+          </Menu.Item>
+        </>
+      )}
     </Popover>
   );
 }

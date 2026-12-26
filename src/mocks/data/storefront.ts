@@ -14,25 +14,26 @@ function tree() {
   function branch(parent: string | null): Category[] {
     return visible
       .filter((x) => x.parentId === parent)
-      .map(({ id, name, slug, image, icon }) => ({
+      .map(({ id, name, slug, image, icon, featured }) => ({
         name,
         slug,
         image,
         icon,
+        featured,
         children: branch(id),
       }));
   }
   return branch(null);
 }
-async function brands() {
+export async function brands() {
   const records =
     typeof indexedDB === 'undefined'
       ? (readBrandSnapshot() ?? seedBrandRecords())
       : await listBrands();
   return records.filter((b) => b.active).sort((a, b) => a.displayOrder - b.displayOrder);
 }
-async function products() {
-  const enabled = await brands(),
+export async function products(active?: Awaited<ReturnType<typeof brands>>) {
+  const enabled = active ?? (await brands()),
     categories = deriveCategories(readCategories()).filter((c) => c.storefrontVisible);
   const choices = catalog();
   const results: Product[] = [];
@@ -65,6 +66,10 @@ async function products() {
         items.every((x) => p.skus.find((s) => s.id === x.skuId)?.mrpMinor === sku.mrpMinor)
           ? sku.mrpMinor
           : null,
+      secondary: p.media.find((m) => m.src !== first.image)?.src ?? '',
+      featured: p.featured,
+      publishedAt: p.publishedAt,
+      variants: p.type === 'variable' ? items.length : 0,
       rating: null,
       available: true,
     });

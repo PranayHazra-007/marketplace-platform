@@ -1,0 +1,213 @@
+.ca-shell,
+.ca-account article {
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.ca-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.15fr);
+  width: min(100%, 1020px);
+  margin: 12px auto;
+  box-shadow: 0 10px 42px #16322a0a;
+}
+.ca-visual {
+  background: #f3ece4;
+  padding: 36px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 28px;
+}
+.ca-visual .sf-art {
+  mix-blend-mode: multiply;
+  border-radius: 50%;
+}
+.ca-form {
+  display: flex;
+  flex-direction: column;
+  padding: clamp(22px, 4vw, 52px);
+  gap: 16px;
+  min-width: 0;
+}
+.ca-form h1 {
+  font-size: clamp(26px, 3vw, 36px);
+}
+.ca-form p,
+.ca-form small,
+.ca-account dt {
+  color: var(--muted);
+}
+.ca-form a,
+.ca-visual > a:last-child {
+  font-weight: 600;
+  color: var(--pine);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ca-form form {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.ca-form label,
+.ca-form legend {
+  font-size: 14px;
+  font-weight: 500;
+}
+.ca-form :is(input:not([type='checkbox']), select) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #aabcb7;
+  border-radius: 10px;
+  padding: 10px 12px;
+  min-height: 46px;
+  font-size: 16px;
+  color: var(--ink);
+  background: white;
+}
+.ca-form input[type='checkbox'] {
+  width: 17px;
+  height: 17px;
+  vertical-align: middle;
+  margin-right: 4px;
+  accent-color: var(--pine);
+}
+.ca-form input[aria-invalid='true'] {
+  border-color: #ac3029;
+}
+.ca-field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  align-content: start;
+}
+.ca-secret {
+  position: relative;
+}
+.ca-secret input:not([type='checkbox']) {
+  padding-right: 44px;
+}
+.ca-secret button {
+  position: absolute;
+  right: 4px;
+  top: 2px;
+  color: var(--muted);
+}
+.ca-form .ca-error {
+  color: #9d261c;
+  font-size: 13px;
+  display: block;
+  min-height: 1.25em;
+}
+.ca-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.ca-phone {
+  grid-template-columns: 36% minmax(0, 1fr);
+}
+.ca-form :is(nav, .ca-between) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 14px;
+}
+.ca-between {
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.ca-form .sf-button {
+  width: 100%;
+}
+.ca-form button:disabled {
+  opacity: 0.65;
+}
+.ca-alt,
+.ca-demo {
+  border: 1px solid var(--edge);
+  border-radius: 28px;
+  color: var(--pine);
+  font-weight: 600;
+}
+.ca-demo {
+  background: var(--mist);
+  font-size: 14px;
+}
+.ca-strength {
+  display: grid;
+  margin: -14px 0 6px;
+}
+.ca-strength meter {
+  width: 100%;
+}
+.ca-otp {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+}
+.ca-form .ca-otp input:not([type='checkbox']) {
+  padding: 6px 0;
+  text-align: center;
+  font-size: 21px;
+}
+.ca-form fieldset {
+  min-width: 0;
+}
+.ca-account {
+  width: min(100%, 960px);
+  margin: 16px auto;
+}
+.ca-account article {
+  padding: var(--gap);
+}
+.ca-account h2 {
+  margin-bottom: 18px;
+}
+.ca-account dl div,
+.ca-account li {
+  padding: 10px 0;
+  border-top: 1px solid var(--edge);
+}
+.ca-account dd {
+  font-weight: 600;
+}
+.ca-name {
+  display: block;
+  max-width: 120px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+@media (max-width: 850px) {
+  .ca-visual {
+    display: none;
+  }
+  .ca-shell {
+    width: min(100%, 540px);
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ca-name {
+    max-width: 68px;
+  }
+}
+@media (max-width: 500px) {
+  .ca-pair {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .ca-form {
+    padding: 18px;
+    gap: 12px;
+  }
+  .ca-shell {
+    margin: 0;
+  }
+  .ca-account .sf-row {
+    flex-wrap: wrap;
+  }
+}

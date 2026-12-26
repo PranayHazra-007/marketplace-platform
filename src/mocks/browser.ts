@@ -1,3 +1,4 @@
+import { customerAuthHandlers } from './handlers/customer-auth';
 import { storefrontHandlers } from './handlers/storefront';
 import { orderHandlers } from './handlers/orders';
 import {customerHandlers} from './handlers/customers';
@@ -15,6 +16,7 @@ import { sellerHandlers } from './handlers/sellers';
 
 export const worker = setupWorker(
   ...storefrontHandlers,
+  ...customerAuthHandlers,
   ...authHandlers,
   ...attributeHandlers,
   ...dashboardHandlers,

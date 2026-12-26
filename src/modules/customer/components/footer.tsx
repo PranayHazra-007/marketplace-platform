@@ -46,7 +46,7 @@ export function Footer({ config, data }: { config: Config; data: FooterData }) {
                 <p>Shipping & returns</p>
               </div>
               <div>
-                <h3>My account</h3>
+                <h3><Link to="/account">My account</Link></h3>
                 <small>Coming soon</small>
                 <p>Orders & tracking</p>
                 <p>Wishlist</p>

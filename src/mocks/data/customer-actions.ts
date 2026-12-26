@@ -166,7 +166,7 @@ function adjustment(
     status: 'Posted',
   };
 }
-export function commit(cmd: Command) {
+export function commit(cmd: Command, by = 'Super Admin') {
   const db = customerData(),
     s = structuredClone(db.state),
     config = s.settings,
@@ -204,7 +204,7 @@ export function commit(cmd: Command) {
       before,
       after,
       by,
-      source: 'Admin demo',
+      source: by === 'Customer' ? 'Website' : 'Admin demo',
     });
   }
   function membership(c: Customer, groups: string[]) {

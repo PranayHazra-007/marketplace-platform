@@ -1,15 +1,16 @@
-# Customer storefront · Phase 01
+# Customer storefront · Phases 01–03
 
 Run `npm run dev` in client with the existing development mock API enabled. Open `/` for the store and `/admin/login` for staff. The router replaces the former root redirect. Both interfaces use the same providers, QueryClient, toast host and MSW worker.
 
 ## Files and boundaries
 
 - `routes.tsx` owns customer routes and handle metadata. Pending routes carry `pending: true`.
-- `layouts/StorefrontLayout.tsx` owns the public chrome, metadata and scroll restoration. `layouts/Boundaries.tsx` contains auth, account and checkout outlets. No private account data or checkout controls exist here.
+- `layouts/StorefrontLayout.tsx` owns the public chrome, metadata and scroll restoration. `layouts/Boundaries.tsx` contains auth, account and checkout outlets. See [customer authentication](auth/README.md) for the session lifecycle and development tests.
 - `components/header.tsx` contains the announcement, navigation, account menu, PIN preference, search preview and mobile bar. `components/footer.tsx` accepts published navigation groups and business settings.
 - `components/cards.tsx` provides product and category cards, stock, rating, image, price and discount components. Product actions are optional slots.
 - `components/common.tsx` provides headers, breadcrumbs, quantity and Radix dialog primitives. `components/feedback.tsx` contains loading, empty, retry, service unavailable and not found states.
-- `pages/Catalog.tsx` renders a limited entry selection and read-only category/product previews. `pages/Placeholder.tsx` labels future pages.
+- [Dynamic homepage](home/README.md) owns / and consumes the shared public catalog.
+- `pages/Catalog.tsx` renders read-only category/product previews. `pages/Placeholder.tsx` labels future pages.
 - `types.ts`, `utils.ts`, `services/storefront.ts` and `stores/customer.ts` define public models, money helpers, query keys and guest state. Only the delivery PIN preference and dismissed announcement are persisted under storefront-preferences-v1. A PIN does not guarantee service.
 - `storefront.css` scopes tokens and styles under sf-prefixed selectors. Breakpoints are 1100, 760 and 480 CSS pixels. `tee.svg` illustrates the seeded cotton tee. Other seeded pictures reuse the shared product sprite. Uploaded media uses the existing IndexedDB resolver.
 - New files under src/mocks are `data/storefront.ts`, `handlers/storefront.ts` and `storefront-check.mjs`. Existing changes are limited to src/app/router/index.tsx, src/mocks/browser.ts and src/main.tsx.
@@ -21,8 +22,8 @@ Run `npm run dev` in client with the existing development mock API enabled. Open
 | Entry and read-only previews | /, /categories, /category/:slug, /products, /product/:slug |
 | Pending public | /search, /offers, /store/:sellerSlug, /cart, /wishlist |
 | Pending information | /about, /contact, /faq, /help, /terms-and-conditions, /privacy-policy, /shipping-policy, /return-policy |
-| Pending authentication | /login, /register, /forgot-password |
-| Pending account | /account, /account/profile, /account/addresses, /account/orders, /account/orders/:orderId, /account/wishlist, /account/returns, /account/reviews, /account/notifications, /account/support, /account/settings |
+| Customer access | /login, /register, /forgot-password, /verify-email, /verify-phone, /reset-password, /account-locked, /account |
+| Protected placeholders | /account/profile, /account/addresses, /account/orders, /account/orders/:orderId, /account/wishlist, /account/returns, /account/reviews, /account/notifications, /account/support, /account/settings |
 | Pending checkout | /checkout, /checkout/address, /checkout/shipping, /checkout/payment, /order-success/:orderId |
 | Reserved | /seller/*, /delivery/* |
 

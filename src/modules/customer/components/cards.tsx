@@ -15,9 +15,11 @@ const pictures: Record<string, number> = {
 export function ProductImage({
   image,
   art,
+  priority = false,
   alt,
 }: {
   image: string;
+  priority?: boolean;
   art?: number | null;
   alt: string;
 }) {
@@ -42,7 +44,16 @@ export function ProductImage({
     };
   }, [image]);
   if (resolved?.ref === image && resolved.url)
-    return <img className="sf-art" src={resolved.url} alt={alt} onError={() => set(undefined)} />;
+    return (
+      <img
+        loading={priority ? 'eager' : 'lazy'}
+        fetchPriority={priority ? 'high' : 'auto'}
+        className="sf-art"
+        src={resolved.url}
+        alt={alt}
+        onError={() => set(undefined)}
+      />
+    );
   if (art === undefined || art === null || art < 0 || art > 9)
     return <Package aria-label={alt} className="sf-art" />;
   return <span role="img" aria-label={alt} data-picture={art} className="sf-art sf-sprite" />;
@@ -73,25 +84,39 @@ export function StockBadge({ available }: { available: boolean }) {
 export function ProductCard({
   p,
   config,
+  isNew,
   wishlist,
   cart,
 }: {
   p: Product;
   config: Config;
+  isNew?: boolean;
   wishlist?: ReactNode;
   cart?: ReactNode;
 }) {
   return (
     <article className="sf-product">
       <Link to={'/product/' + p.slug}>
-        <ProductImage {...p} />
+        <div className="hp-image">
+          <ProductImage {...p} />
+          {p.secondary && (
+            <span aria-hidden>
+              <ProductImage image={p.secondary} alt="" />
+            </span>
+          )}
+          {isNew ? <b>New</b> : p.featured && <b>Featured</b>}
+        </div>
         <small>
-          {p.category} · {p.store}
+          {p.brand || p.category} · {p.store}
         </small>
         <h3>{p.name}</h3>
         <PriceDisplay p={p} config={config} />
         <RatingDisplay rating={p.rating} />
-        <StockBadge available={p.available} />
+        <div className="sf-flex">
+          <StockBadge available={p.available} />
+          {!!p.variants && <small>{p.variants} options</small>}
+          {p.reviews && p.rating ? <small>({p.reviews} reviews)</small> : null}
+        </div>
       </Link>
       {wishlist}
       {cart}

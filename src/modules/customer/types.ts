@@ -11,6 +11,7 @@ export type Category = {
   name: string;
   image: string | null;
   icon: string;
+  featured?: boolean;
   children: Category[];
 };
 export type Brand = { slug: string; name: string; logo: string | null };
@@ -27,6 +28,11 @@ export type Product = {
   min: number;
   max: number;
   mrp: number | null;
+  secondary?: string;
+  featured?: boolean;
+  variants?: number;
+  publishedAt?: string | null;
+  reviews?: number;
   rating: number | null;
   available: boolean;
 };

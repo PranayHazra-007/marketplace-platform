@@ -13,7 +13,7 @@ const root = createRoot(document.getElementById('root')!);
 async function start() {
   if (import.meta.env.DEV && env.mockApi) {
     const { worker } = await import('@/mocks/browser');
-    await worker.start({ onUnhandledRequest: 'bypass' });
+    await worker.start({ quiet: true, onUnhandledRequest: 'bypass' });
   }
   root.render(
     <StrictMode>

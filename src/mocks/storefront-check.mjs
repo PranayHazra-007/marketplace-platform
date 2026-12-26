@@ -86,6 +86,86 @@ try {
     const { renderToStaticMarkup } = await import('react-dom/server');
     const { createMemoryRouter, RouterProvider } = await import('react-router-dom');
     const Layout = (await load('modules/customer/layouts/StorefrontLayout.tsx')).default;
+    const Home = (await load('modules/customer/home/HomePage.tsx')).default;
+    const homeResponse = await (await fetch(base + 'storefront/home')).json();
+    assert(homeResponse.sections);
+    const { homepage } = await load('mocks/data/home.ts');
+    const { fallback } = await load('mocks/data/home-config.ts');
+    const { trackProduct, recent } = await load('modules/customer/home/history.ts');
+    const { slideIndex, remaining } = await load('modules/customer/home/model.ts');
+    assert.equal(slideIndex(-1, 3), 2);
+    assert.equal(slideIndex(3, 3), 0);
+    const block = (result, kind) => result.sections.find((x) => x.kind === kind);
+    assert(block(homeResponse, 'hero').banners.length);
+    assert(block(homeResponse, 'trending').items.length);
+    assert(block(homeResponse, 'brands').brands.length);
+    assert(block(homeResponse, 'sellers').stores.length);
+    assert(!block(homeResponse, 'recent').items);
+    assert(
+      !JSON.stringify(homeResponse).match(
+        /customerId|sellerId|bankAccount|commission|contactEmail|@example|costMinor/,
+      ),
+    );
+    const p = products[0],
+      second = products[1];
+    trackProduct(p.slug);
+    trackProduct(second.slug);
+    trackProduct(p.slug);
+    assert.deepEqual(recent(), [p.slug, second.slug]);
+    assert.deepEqual(recent('5000'), []);
+    const now = Date.now(),
+      end = new Date(now + 60000).toISOString();
+    const banner = {
+      id: 'test',
+      image: '',
+      order: 0,
+      heading: 'Example',
+      status: 'published',
+      cta: { to: '/products', title: 'Browse' },
+    };
+    const campaign = {
+      ...banner,
+      automatic: true,
+      prices: { [p.slug]: p.min - 50 },
+      start: new Date(now - 5000).toISOString(),
+      end,
+      title: 'Test deal',
+      description: 'Test',
+    };
+    const config = {
+      ...fallback,
+      hero: [banner, { ...banner, status: 'draft' }, { ...banner, device: 'mobile', id: 'mobile' }],
+      campaigns: [campaign],
+      sections: fallback.sections.map((x) => (x.kind === 'arrivals' ? { ...x, days: 3650 } : x)),
+    };
+    const preview = await homepage('5000', recent(), true, config, now);
+    assert.equal(block(preview, 'hero').banners.length, 2);
+    assert.equal(block(preview, 'deals').items[0].min, p.min - 50);
+    assert.equal(remaining(end, now), 60);
+    assert.equal(remaining(end, now + 61000), 0);
+    assert(block(preview, 'best').items.length);
+    assert(block(preview, 'arrivals').items.length);
+    assert.deepEqual(
+      block(preview, 'recent').items.map((p) => p.slug),
+      recent(),
+    );
+    const expired = await homepage(undefined, [], false, config, now + 60001);
+    assert.equal(block(expired, 'hero').banners.length, 1);
+    assert(!block(expired, 'deals').items);
+    const broken = await homepage(undefined, [], false, {
+      ...config,
+      campaigns: [{ ...campaign, prices: null }],
+    });
+    assert(block(broken, 'deals').failed && block(broken, 'hero').banners.length);
+    const subscribe = (email) =>
+      fetch(base + 'storefront/newsletter/subscribe', {
+        method: 'POST',
+        body: JSON.stringify({ email, consent: true }),
+      });
+    assert.equal((await subscribe('bad')).status, 422);
+    assert.equal((await subscribe('demo@example.test')).status, 200);
+    assert.equal((await subscribe('DEMO@example.test')).status, 409);
+    client.setQueryData(['storefront', 'home', 'guest', 'desktop'], homeResponse);
     const Catalog = (await load('modules/customer/pages/Catalog.tsx')).default;
     const { NotFound, ServiceUnavailable, PageSkeleton } = await load(
       'modules/customer/components/feedback.tsx',
@@ -106,7 +186,12 @@ try {
           {
             path: '/',
             element: h(Layout),
-            children: [{ path: path.slice(1), element: mode ? h(Catalog, { mode }) : h(NotFound) }],
+            children: [
+              {
+                path: path.slice(1),
+                element: mode === 'home' ? h(Home) : mode ? h(Catalog, { mode }) : h(NotFound),
+              },
+            ],
           },
           {
             path: '/admin',

@@ -1,7 +1,9 @@
+import type { CustomerSession } from '../auth/contracts';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 type CustomerState = {
-  session: { name: string } | null;
+  session: CustomerSession | null;
+  initialized: boolean;
   cartCount: number;
   wishlistCount: number;
   search: string;
@@ -14,6 +16,7 @@ export const useCustomer = create<CustomerState>()(
   persist(
     (set) => ({
       session: null,
+      initialized: false,
       cartCount: 0,
       wishlistCount: 0,
       search: '',

@@ -1,9 +1,11 @@
+import { authRoutes, accountRoute } from './auth/routes';
 import { lazy, Suspense } from 'react';
 import type { RouteObject } from 'react-router-dom';
-import { CheckoutLayout, CustomerAccountLayout, CustomerAuthLayout } from './layouts/Boundaries';
+import { CheckoutLayout, CustomerAccountLayout } from './layouts/Boundaries';
 import { NotFound, ServiceUnavailable, PageSkeleton } from './components/feedback';
 import Placeholder from './pages/Placeholder';
 const Storefront = lazy(() => import('./layouts/StorefrontLayout'));
+const Home = lazy(() => import('./home/HomePage'));
 const Catalog = lazy(() => import('./pages/Catalog'));
 function planned(layout: string, paths: string[]): RouteObject[] {
   return paths.map((path) => {
@@ -34,7 +36,7 @@ export const storefrontRoutes: RouteObject = {
       return {
         path,
         handle: { title: mode.charAt(0).toUpperCase() + mode.slice(1), layout: 'public' },
-        element: <Catalog mode={mode} />,
+        element: path ? <Catalog mode={mode} /> : <Home />,
       };
     }),
     ...planned('public', [
@@ -52,25 +54,24 @@ export const storefrontRoutes: RouteObject = {
       'shipping-policy',
       'return-policy',
     ]),
-    {
-      element: <CustomerAuthLayout />,
-      children: planned('auth', ['login', 'register', 'forgot-password']),
-    },
+    authRoutes,
     {
       element: <CustomerAccountLayout />,
-      children: planned('account', [
-        'account',
-        'account/profile',
-        'account/addresses',
-        'account/orders',
-        'account/orders/:orderId',
-        'account/wishlist',
-        'account/returns',
-        'account/reviews',
-        'account/notifications',
-        'account/support',
-        'account/settings',
-      ]),
+      children: [
+        accountRoute,
+        ...planned('account', [
+          'account/profile',
+          'account/addresses',
+          'account/orders',
+          'account/orders/:orderId',
+          'account/wishlist',
+          'account/returns',
+          'account/reviews',
+          'account/notifications',
+          'account/support',
+          'account/settings',
+        ]),
+      ],
     },
     {
       element: <CheckoutLayout />,
