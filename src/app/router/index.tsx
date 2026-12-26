@@ -7,7 +7,7 @@ import { adminPages, adminProfilePage } from '@/config/admin-navigation';
 import { AdminLayout } from '@/layouts/admin/AdminLayout';
 import { ProtectedRoute } from '@/routes/ProtectedRoute';
 import { PublicRoute } from '@/routes/PublicRoute';
-import { HomeRedirect } from '@/routes/HomeRedirect';
+import { storefrontRoutes } from '@/modules/customer/routes';
 
 const LoginPage = lazy(() => import('@/modules/admin/auth/pages/LoginPage'));
 const AuthLayout = lazy(() => import('@/layouts/auth/AuthLayout'));
@@ -188,7 +188,7 @@ const suspense = (element: React.ReactNode) => (
 );
 
 export const router = createBrowserRouter([
-  { path: '/', element: <HomeRedirect /> },
+  storefrontRoutes,
   {
     element: <PublicRoute />,
     children: [
@@ -368,5 +368,5 @@ export const router = createBrowserRouter([
   },
   { path: '/403', element: suspense(<RouteMessage code={403} />) },
   { path: '/404', element: suspense(<RouteMessage code={404} />) },
-  { path: '*', element: <Navigate to="/404" replace /> },
+  { path: '/admin/*', element: <Navigate to="/404" replace /> },
 ]);

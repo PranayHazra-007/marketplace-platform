@@ -1,3 +1,4 @@
+import { storefrontHandlers } from './handlers/storefront';
 import { orderHandlers } from './handlers/orders';
 import {customerHandlers} from './handlers/customers';
 import { setupWorker } from 'msw/browser';
@@ -13,6 +14,7 @@ import { warehouseHandlers } from './handlers/warehouses';
 import { sellerHandlers } from './handlers/sellers';
 
 export const worker = setupWorker(
+  ...storefrontHandlers,
   ...authHandlers,
   ...attributeHandlers,
   ...dashboardHandlers,

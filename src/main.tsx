@@ -27,7 +27,9 @@ void start().catch((error: unknown) => {
     <main className="standalone-feedback">
       <ErrorState
         message={
-          error instanceof Error ? error.message : 'The development mock service could not start.'
+          window.location.pathname.startsWith('/admin/') && error instanceof Error
+            ? error.message
+            : 'The service could not start. Please try again.'
         }
         onRetry={() => window.location.reload()}
       />
