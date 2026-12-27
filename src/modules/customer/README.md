@@ -27,7 +27,7 @@ Run `npm run dev` in client with the existing development mock API enabled. Open
 | Pending information | /about, /contact, /faq, /help, /terms-and-conditions, /privacy-policy, /shipping-policy, /return-policy |
 | Customer access | /login, /register, /forgot-password, /verify-email, /verify-phone, /reset-password, /account-locked, /account |
 | Protected placeholders | /account/profile, /account/addresses, /account/orders, /account/orders/:orderId, /account/returns, /account/reviews, /account/notifications, /account/support, /account/settings |
-| Pending checkout | /checkout, /checkout/address, /checkout/shipping, /checkout/payment, /order-success/:orderId |
+| [Checkout](checkout/README.md) | /checkout, /checkout/address, /checkout/shipping, /checkout/review, /checkout/payment (preparation) |
 | Reserved | /seller/*, /delivery/* |
 
 ## Public data

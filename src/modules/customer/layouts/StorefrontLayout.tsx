@@ -35,14 +35,18 @@ export default function StorefrontLayout() {
           <a className="sf-skip" href="#store-content">
             Skip to content
           </a>
-          <AnnouncementBar items={announcements.data} />
-          <Header config={config.data} links={nav.data} items={categories.data} />
+          {meta?.layout !== 'checkout' && (
+            <>
+              <AnnouncementBar items={announcements.data} />
+              <Header config={config.data} links={nav.data} items={categories.data} />
+            </>
+          )}
           <main id="store-content" tabIndex={-1}>
             <Container>
               <Outlet context={{ config: config.data, categories: categories.data }} />
             </Container>
           </main>
-          <Footer config={config.data} data={footer.data} />
+          {meta?.layout !== 'checkout' && <Footer config={config.data} data={footer.data} />}
           {meta?.layout !== 'checkout' && <BottomBar />}
           <ScrollRestoration />
         </div>

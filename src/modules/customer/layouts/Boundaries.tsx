@@ -34,9 +34,10 @@ export function CustomerAccountLayout() {
   );
 }
 export function CheckoutLayout() {
+  const context = useOutletContext();
   return (
     <section aria-label="Checkout">
-      <Outlet />
+      <Outlet context={context} />
     </section>
   );
 }

@@ -11,7 +11,7 @@ import { updateWishlist } from '../wishlist/service';
 import { currency } from '../utils';
 import type { Config } from '../types';
 import { groups, pricing, type Cart, type Item } from './model';
-import { prepare } from './service';
+import { useStartCheckout } from '../checkout/useStartCheckout';
 import { useCart } from './useCart';
 import './cart.css';
 
@@ -189,12 +189,10 @@ function CartItem({ item: i, saved, config }: { item: Item; saved: boolean; conf
   );
 }
 function Summary({ data, config }: { data: Cart; config: Config }) {
-  const cart = useCart()!,
-    token = useCustomer((s) => s.session?.token);
+  const cart = useCart()!;
+  const { starting: checking, start } = useStartCheckout();
   const [pin, setPin] = useState(data.pin),
-    [code, setCode] = useState(''),
-    [prepared, setPrepared] = useState<number>(),
-    [checking, setChecking] = useState(false);
+    [code, setCode] = useState('');
   const s = useMemo(() => pricing(data), [data]);
   return (
     <aside className="cart-panel cart-summary">
@@ -264,26 +262,11 @@ function Summary({ data, config }: { data: Cart; config: Config }) {
         disabled={
           cart.busy || checking || !s.selected || data.items.some((i) => i.selected && i.issue)
         }
-        onClick={async () => {
-          setChecking(true);
-          try {
-            const result = await prepare(token);
-            setPrepared(result.version);
-            toast.success('Selected items validated');
-          } catch (e) {
-            toast.error(e instanceof Error ? e.message : 'Could not validate checkout.');
-          } finally {
-            setChecking(false);
-          }
-        }}
+        onClick={() => start({ mode: 'cart' })}
       >
-        Review checkout selection
+        Proceed to checkout
       </button>
-      <small>
-        {prepared === data.version
-          ? 'Selection reviewed. Final checkout opens in a future phase.'
-          : 'Checkout is coming soon. Estimates are provisional.'}
-      </small>
+      <small>Estimates are provisional.</small>
     </aside>
   );
 }

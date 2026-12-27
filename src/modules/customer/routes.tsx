@@ -4,6 +4,7 @@ import type { RouteObject } from 'react-router-dom';
 import { CheckoutLayout, CustomerAccountLayout } from './layouts/Boundaries';
 import { NotFound, ServiceUnavailable, PageSkeleton } from './components/feedback';
 import Placeholder from './pages/Placeholder';
+const Checkout = lazy(() => import('./checkout/CheckoutPage'));
 const Cart = lazy(() => import('./cart/CartPage'));
 const Wishlist = lazy(() => import('./wishlist/WishlistPage'));
 const Shared = lazy(() => import('./wishlist/SharedPage'));
@@ -112,13 +113,20 @@ export const storefrontRoutes: RouteObject = {
     },
     {
       element: <CheckoutLayout />,
-      children: planned('checkout', [
-        'checkout',
-        'checkout/address',
-        'checkout/shipping',
-        'checkout/payment',
-        'order-success/:orderId',
-      ]),
+      children: [
+        ...[
+          'checkout',
+          'checkout/address',
+          'checkout/shipping',
+          'checkout/review',
+          'checkout/payment',
+        ].map((path) => ({
+          path,
+          handle: { title: 'Checkout', layout: 'checkout' },
+          element: <Checkout />,
+        })),
+        ...planned('checkout', ['order-success/:orderId']),
+      ],
     },
     ...['seller/*', 'delivery/*', '*'].map((path) => ({
       path,

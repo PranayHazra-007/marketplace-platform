@@ -10,6 +10,7 @@ export type Line = Ref & {
 };
 export type Option = { id: string; label: string; limit: number; price: number };
 export type Item = Line & {
+  skuId?: string;
   product?: Product;
   label?: string;
   options: Option[];

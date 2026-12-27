@@ -71,7 +71,7 @@ function customer(token: string | null) {
   }
 }
 const read = () => dbSchema.parse(JSON.parse(localStorage.getItem(key) ?? '{}'));
-async function catalog(token: string | null, mobile: boolean) {
+export async function cartCatalog(token: string | null, mobile: boolean) {
   const stock = new Set<string>();
   const rows = new Map((await catalogRows(undefined, stock)).map((x) => [x.record.id, x]));
   const stores = new Map(listStores({ status: 'active' }).map((x) => [x.sellerId, x]));
@@ -134,6 +134,7 @@ async function catalog(token: string | null, mobile: boolean) {
         : sku.sellingMinor;
     return {
       seller,
+      skuId: sku.id,
       unit: opt.price,
       mrp,
       limit: opt.limit,
@@ -191,6 +192,7 @@ export async function cart(
   command?: Command,
   prepare?: Ref & { quantity: number },
   mode?: 'checkout' | 'count' | 'saved',
+  existingCatalog?: Awaited<ReturnType<typeof cartCatalog>>,
 ) {
   const first = customer(token);
   const owner = first ? 'customer:' + first : 'guest';
@@ -203,7 +205,7 @@ export async function cart(
     if (!mode && !r.items.length && !r.saved.length)
       return { ...r, mergePending, rate: orderSettings().taxBasisPoints };
   }
-  const live = await catalog(token, mobile);
+  const live = existingCatalog ?? (await cartCatalog(token, mobile));
   const run = (): Cart | CheckoutContext | Item[] => {
     customer(token);
     const db = read(),

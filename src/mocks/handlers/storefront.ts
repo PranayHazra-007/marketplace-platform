@@ -1,3 +1,4 @@
+import { checkoutHandlers } from './checkout';
 import { cartHandlers } from './cart';
 import { wishlistHandlers } from './wishlist';
 import { productDetails, delivery } from '../data/product-details';
@@ -36,6 +37,7 @@ export const storefrontHandlers = [
   ...homeHandlers,
   ...wishlistHandlers,
   ...cartHandlers,
+  ...checkoutHandlers,
   http.get(base + 'products/:slug/details', ({ params, request }) =>
     serve(() => {
       const search = new URL(request.url).searchParams;

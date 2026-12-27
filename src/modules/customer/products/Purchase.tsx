@@ -1,3 +1,4 @@
+import { useStartCheckout } from '../checkout/useStartCheckout';
 import { useCart } from '../cart/useCart';
 import { WishlistButton } from '../wishlist/WishlistButton';
 import { useState } from 'react';
@@ -194,6 +195,7 @@ export function Purchase({
   actions = {},
 }: Props & { actions?: Actions }) {
   const cart = useCart();
+  const { start, starting } = useStartCheckout();
   const pin = useCustomer((s) => s.location);
   const [qty, set] = useState(1),
     input = purchase(data, v, qty),
@@ -262,7 +264,20 @@ export function Purchase({
         >
           Add to cart
         </button>
-        <button disabled={!actions.buy || !input} onClick={() => input && actions.buy?.(input)}>
+        <button
+          disabled={!input || starting}
+          onClick={() => {
+            if (!input) return;
+            if (actions.buy) actions.buy(input);
+            else
+              void start({
+                mode: 'buy-now',
+                productId: input.productId,
+                variantId: input.variantId,
+                quantity: input.quantity,
+              });
+          }}
+        >
           Buy now
         </button>
         {wish ? (
@@ -283,7 +298,6 @@ export function Purchase({
           />
         )}
       </div>
-      {!actions.cart && !actions.buy && !wish && <small>Checkout is coming soon.</small>}
       {data.physical && input && (
         <Checker
           key={qty + '-' + pin}

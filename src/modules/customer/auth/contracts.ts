@@ -128,6 +128,11 @@ export const challengePath = (c: VerificationChallenge) =>
   c.purpose === 'reset' ? '/reset-password' : '/verify-' + c.method;
 export function safeDestination(input: string | null) {
   if (
+    input &&
+    /^\/checkout(?:\/(?:address|shipping|review))?(?:\?mode=(?:cart|buy-now))?$/.test(input)
+  )
+    return input;
+  if (
     !input ||
     !/^\/account(?:\/(?:profile|addresses|orders(?:\/[A-Za-z0-9_-]+)?|wishlist|returns|reviews|notifications|support|settings))?(?:\?[^#\\]*)?(?:#[^\\]*)?$/.test(
       input,
