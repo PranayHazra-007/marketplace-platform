@@ -3,7 +3,7 @@ import { listStores } from '@/modules/admin/sellers/shared/services/repository';
 import { orderVersion } from './order-store';
 import { defaults, type Store } from '@/modules/admin/orders/shared/domain';
 // Browsing should never seed an order ledger.
-function orderSettings() {
+export function orderSettings() {
   const raw = orderVersion();
   return raw ? (JSON.parse(raw) as Store).settings : defaults;
 }

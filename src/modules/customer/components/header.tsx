@@ -1,3 +1,5 @@
+import { MiniCart } from '../cart/EntryActions';
+import { useCartCount } from '../cart/useCart';
 import { useWishlistCount } from '../wishlist/useWishlist';
 import SearchBar from '../search/SearchBar';
 import { useLogout } from '../auth/hooks';
@@ -181,20 +183,6 @@ function SavedLink({ mobile = false }: { mobile?: boolean }) {
     </NavLink>
   );
 }
-function Counter() {
-  const count = useCustomer((s) => s.cartCount);
-  return (
-    <button
-      disabled
-      title="Cart coming soon"
-      aria-label={'Cart, ' + count + ' items, coming soon'}
-      className="sf-counter"
-    >
-      <ShoppingBag />
-      <small>{count}</small>
-    </button>
-  );
-}
 export function AnnouncementBar({ items }: { items: Announcement[] }) {
   const { dismissed, set } = useCustomer(),
     a = items.find((x) => x.active && x.id !== dismissed);
@@ -261,7 +249,7 @@ export function Header({
             <div className="sf-desktop">
               <SavedLink />
             </div>
-            <Counter />
+            <MiniCart config={config} />
           </div>
         </div>
         <nav aria-label="Shop" className="sf-desktop sf-nav">
@@ -310,7 +298,7 @@ export function Header({
   );
 }
 export function BottomBar() {
-  const count = useCustomer((s) => s.cartCount),
+  const count = useCartCount(),
     pathname = useLocation().pathname;
   return (
     <nav aria-label="Mobile shortcuts" className="sf-mobile sf-bottom">
@@ -326,10 +314,10 @@ export function BottomBar() {
         Categories
       </NavLink>
       <SavedLink mobile />
-      <button disabled>
+      <NavLink to="/cart" aria-label={'Cart, ' + count + ' items'}>
         <ShoppingBag />
         Cart ({count})
-      </button>
+      </NavLink>
       <Account />
     </nav>
   );

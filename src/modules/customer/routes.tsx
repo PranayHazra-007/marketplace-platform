@@ -4,6 +4,7 @@ import type { RouteObject } from 'react-router-dom';
 import { CheckoutLayout, CustomerAccountLayout } from './layouts/Boundaries';
 import { NotFound, ServiceUnavailable, PageSkeleton } from './components/feedback';
 import Placeholder from './pages/Placeholder';
+const Cart = lazy(() => import('./cart/CartPage'));
 const Wishlist = lazy(() => import('./wishlist/WishlistPage'));
 const Shared = lazy(() => import('./wishlist/SharedPage'));
 const Storefront = lazy(() => import('./layouts/StorefrontLayout'));
@@ -63,7 +64,6 @@ export const storefrontRoutes: RouteObject = {
     ...planned('public', [
       'offers',
       'store/:sellerSlug',
-      'cart',
 
       'about',
       'contact',
@@ -75,6 +75,11 @@ export const storefrontRoutes: RouteObject = {
       'return-policy',
     ]),
 
+    ...['cart', 'cart/saved-for-later'].map((path) => ({
+      path,
+      handle: { title: path === 'cart' ? 'Shopping cart' : 'Saved for later', layout: 'public' },
+      element: <Cart />,
+    })),
     { path: 'wishlist', handle: { title: 'My wishlist', layout: 'public' }, element: <Wishlist /> },
     {
       path: 'wishlist/shared/:shareId',

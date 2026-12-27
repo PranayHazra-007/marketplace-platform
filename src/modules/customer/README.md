@@ -21,7 +21,8 @@ Run `npm run dev` in client with the existing development mock API enabled. Open
 | --- | --- |
 | Storefront and catalog | /, /categories, /category/:slug, /products, /brands, /brand/:slug, /product/:slug?variant=… |
 | Search | /search?q=headphones |
-| Pending public | /offers, /store/:sellerSlug, /cart |
+| Pending public | /offers, /store/:sellerSlug |
+| [Shopping cart](cart/README.md) | /cart, /cart/saved-for-later |
 | [Wishlist](wishlist/README.md) | /wishlist, /account/wishlist (protected), /wishlist/shared/:shareId |
 | Pending information | /about, /contact, /faq, /help, /terms-and-conditions, /privacy-policy, /shipping-policy, /return-policy |
 | Customer access | /login, /register, /forgot-password, /verify-email, /verify-phone, /reset-password, /account-locked, /account |

@@ -4,7 +4,6 @@ import { persist } from 'zustand/middleware';
 type CustomerState = {
   session: CustomerSession | null;
   initialized: boolean;
-  cartCount: number;
   location: string;
   dismissed: string;
   drawer: boolean;
@@ -15,7 +14,6 @@ export const useCustomer = create<CustomerState>()(
     (set) => ({
       session: null,
       initialized: false,
-      cartCount: 0,
       location: '',
       dismissed: '',
       drawer: false,

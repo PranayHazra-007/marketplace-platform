@@ -1,3 +1,7 @@
+import { QuickAdd } from '../cart/EntryActions';
+import { updateWishlist } from './service';
+import { useCustomer } from '../stores/customer';
+import { toast } from 'sonner';
 import { Link, useOutletContext } from 'react-router-dom';
 import { PackageOpen, Trash2 } from 'lucide-react';
 import { ProductCard } from '../components/cards';
@@ -52,12 +56,33 @@ export function SavedItem({
   toggle: () => void;
 }) {
   const state = useWishlist()!;
+  const token = useCustomer((s) => s.session?.token);
   const { config } = useOutletContext<{ config: Config }>();
   const p = item.product;
   const name = p?.name || item.status;
   return (
     <li className="wl-item">
       <SavedProduct entry={item} />
+      {p?.available && item.choices && !item.variantId && (
+        <Link to={'/product/' + p.slug}>Choose a variant to move to cart</Link>
+      )}
+      {p?.available && (!item.choices || item.variantId) && (
+        <QuickAdd
+          product={p}
+          variantId={item.variantId}
+          config={config}
+          after={async () => {
+            if (useCustomer.getState().session?.token !== token) return;
+            try {
+              await updateWishlist({ type: 'remove', ids: [item.id] }, token);
+              void state.retry();
+              toast.success('Moved to cart');
+            } catch {
+              toast.error('Added to cart. The saved item is still in your wishlist.');
+            }
+          }}
+        />
+      )}
       <div className="wl-info">
         {item.choices?.length ? (
           <label>

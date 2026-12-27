@@ -1,3 +1,4 @@
+import { useCart } from '../cart/useCart';
 import { WishlistButton } from '../wishlist/WishlistButton';
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
@@ -192,6 +193,7 @@ export function Purchase({
   config,
   actions = {},
 }: Props & { actions?: Actions }) {
+  const cart = useCart();
   const pin = useCustomer((s) => s.location);
   const [qty, set] = useState(1),
     input = purchase(data, v, qty),
@@ -245,8 +247,18 @@ export function Purchase({
       <div className="pd-line pd-actions">
         <button
           className="sf-button"
-          disabled={!actions.cart || !input}
-          onClick={() => input && actions.cart?.(input)}
+          disabled={!input || (!actions.cart && (!cart?.data || cart.busy))}
+          onClick={() => {
+            if (!input) return;
+            if (actions.cart) actions.cart(input);
+            else
+              void cart?.run({
+                type: 'add',
+                productId: input.productId,
+                variantId: input.variantId,
+                quantity: input.quantity,
+              });
+          }}
         >
           Add to cart
         </button>
@@ -271,7 +283,7 @@ export function Purchase({
           />
         )}
       </div>
-      {!actions.cart && !actions.buy && !wish && <small>Cart and checkout are coming soon.</small>}
+      {!actions.cart && !actions.buy && !wish && <small>Checkout is coming soon.</small>}
       {data.physical && input && (
         <Checker
           key={qty + '-' + pin}

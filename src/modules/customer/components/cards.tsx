@@ -1,3 +1,4 @@
+import { QuickAdd } from '../cart/EntryActions';
 import { WishlistButton } from '../wishlist/WishlistButton';
 import HighlightedText from '../search/HighlightedText';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -147,7 +148,7 @@ export function ProductCard({
         </div>
       </Link>
       {wishlist ?? <WishlistButton productId={p.publicId} name={p.name} variantId={variantId} />}
-      {cart}
+      {cart ?? <QuickAdd product={p} variantId={variantId} config={config} />}
     </article>
   );
 }

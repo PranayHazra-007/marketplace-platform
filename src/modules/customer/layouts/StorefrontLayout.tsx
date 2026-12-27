@@ -1,3 +1,4 @@
+import { CartContext, useCartController } from '../cart/useCart';
 import { WishlistContext, useWishlistController } from '../wishlist/useWishlist';
 import { useInitialize } from '../auth/hooks';
 import { useEffect } from 'react';
@@ -12,6 +13,7 @@ export default function StorefrontLayout() {
   useSyncStore();
   useInitialize();
   const wishlist = useWishlistController();
+  const cart = useCartController();
   const config = useStoreData('config'),
     categories = useStoreData('categories'),
     nav = useStoreData('navigation'),
@@ -27,22 +29,24 @@ export default function StorefrontLayout() {
   if (!config.data || !categories.data || !nav.data || !footer.data || !announcements.data)
     return <PageSkeleton />;
   return (
-    <WishlistContext.Provider value={wishlist}>
-      <div className="sf sf-page">
-        <a className="sf-skip" href="#store-content">
-          Skip to content
-        </a>
-        <AnnouncementBar items={announcements.data} />
-        <Header config={config.data} links={nav.data} items={categories.data} />
-        <main id="store-content" tabIndex={-1}>
-          <Container>
-            <Outlet context={{ config: config.data, categories: categories.data }} />
-          </Container>
-        </main>
-        <Footer config={config.data} data={footer.data} />
-        {meta?.layout !== 'checkout' && <BottomBar />}
-        <ScrollRestoration />
-      </div>
-    </WishlistContext.Provider>
+    <CartContext.Provider value={cart}>
+      <WishlistContext.Provider value={wishlist}>
+        <div className="sf sf-page">
+          <a className="sf-skip" href="#store-content">
+            Skip to content
+          </a>
+          <AnnouncementBar items={announcements.data} />
+          <Header config={config.data} links={nav.data} items={categories.data} />
+          <main id="store-content" tabIndex={-1}>
+            <Container>
+              <Outlet context={{ config: config.data, categories: categories.data }} />
+            </Container>
+          </main>
+          <Footer config={config.data} data={footer.data} />
+          {meta?.layout !== 'checkout' && <BottomBar />}
+          <ScrollRestoration />
+        </div>
+      </WishlistContext.Provider>
+    </CartContext.Provider>
   );
 }
