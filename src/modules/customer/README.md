@@ -1,4 +1,4 @@
-# Customer storefront · Phases 01–04
+# Customer storefront · Phases 01–05
 
 Run `npm run dev` in client with the existing development mock API enabled. Open `/` for the store and `/admin/login` for staff. The router replaces the former root redirect. Both interfaces use the same providers, QueryClient, toast host and MSW worker.
 
@@ -6,7 +6,7 @@ Run `npm run dev` in client with the existing development mock API enabled. Open
 
 - `routes.tsx` owns customer routes and handle metadata. Pending routes carry `pending: true`.
 - `layouts/StorefrontLayout.tsx` owns the public chrome, metadata and scroll restoration. `layouts/Boundaries.tsx` contains auth, account and checkout outlets. See [customer authentication](auth/README.md) for the session lifecycle and development tests.
-- `components/header.tsx` contains the announcement, navigation, account menu, PIN preference, search preview and mobile bar. `components/footer.tsx` accepts published navigation groups and business settings.
+- `components/header.tsx` contains the announcement, navigation, account menu, PIN preference, [search and suggestions](search/README.md) and mobile bar. `components/footer.tsx` accepts published navigation groups and business settings.
 - `components/cards.tsx` provides product and category cards, stock, rating, image, price and discount components. Product actions are optional slots.
 - `components/common.tsx` provides headers, breadcrumbs, quantity and Radix dialog primitives. `components/feedback.tsx` contains loading, empty, retry, service unavailable and not found states.
 - [Dynamic homepage](home/README.md) owns / and consumes the shared public catalog.
@@ -20,7 +20,8 @@ Run `npm run dev` in client with the existing development mock API enabled. Open
 | State | Paths |
 | --- | --- |
 | Storefront and catalog | /, /categories, /category/:slug, /products, /brands, /brand/:slug, /product/:slug (preview) |
-| Pending public | /search, /offers, /store/:sellerSlug, /cart, /wishlist |
+| Search | /search?q=headphones |
+| Pending public | /offers, /store/:sellerSlug, /cart, /wishlist |
 | Pending information | /about, /contact, /faq, /help, /terms-and-conditions, /privacy-policy, /shipping-policy, /return-policy |
 | Customer access | /login, /register, /forgot-password, /verify-email, /verify-phone, /reset-password, /account-locked, /account |
 | Protected placeholders | /account/profile, /account/addresses, /account/orders, /account/orders/:orderId, /account/wishlist, /account/returns, /account/reviews, /account/notifications, /account/support, /account/settings |

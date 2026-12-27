@@ -1,3 +1,6 @@
+import { z } from 'zod';
+import { recordEvent, trending } from '../data/search';
+import { clean, normalize, settings } from '@/modules/customer/search/model';
 import { directory, listing } from '../data/listing';
 import { parse } from '@/modules/customer/catalog/model';
 import { current } from '../data/customer-auth';
@@ -17,27 +20,79 @@ async function serve(load: () => unknown) {
     return HttpResponse.json({ message: 'Storefront temporarily unavailable' }, { status: 503 });
   }
 }
+function signedIn(request: Request) {
+  const token = request.headers.get('X-Demo-Session');
+  if (!token) return false;
+  try {
+    return !!current(token);
+  } catch {
+    return false;
+  }
+}
 export const storefrontHandlers = [
   ...homeHandlers,
+  http.get(base + 'search/trending', () =>
+    serve(async () => trending(await publicSources.products())),
+  ),
+  http.post(base + 'search/events', async ({ request }) => {
+    const result = z
+      .object({
+        type: z.enum([
+          'submitted',
+          'results',
+          'empty',
+          'suggestion',
+          'correction',
+          'filtered',
+          'clicked',
+        ]),
+        term: z.string().max(settings.max).optional(),
+        reference: z.string().max(160).optional(),
+        count: z.number().int().nonnegative().optional(),
+      })
+      .safeParse(await request.json().catch(() => null));
+    if (!result.success) return new HttpResponse(null, { status: 422 });
+    return serve(async () => {
+      recordEvent(result.data, await publicSources.products());
+      return { ok: true };
+    });
+  }),
+  http.get(base + 'search/suggestions', ({ request }) =>
+    serve(async () => {
+      const url = new URL(request.url);
+      const query = clean(url.searchParams.get('q') || '');
+      if (normalize(query).length < settings.min) return [];
+      const result = await listing(
+        { query },
+        parse(new URLSearchParams()),
+        signedIn(request),
+        url.searchParams.get('device') === 'mobile',
+      );
+      if (!result?.search) return [];
+      return [
+        ...result.items
+          .slice(0, settings.products)
+          .map((product) => ({ label: product.name, group: 'Products', product })),
+        ...result.search.suggestions.filter(
+          (x) => !result.items.slice(0, settings.products).some((p) => p.name === x.label),
+        ),
+      ];
+    }),
+  ),
   http.get(base + 'catalog/directory', () => serve(directory)),
   http.get(base + 'catalog/listing', ({ request }) =>
     serve(() => {
       const params = new URL(request.url).searchParams;
-      const ticket = request.headers.get('X-Demo-Session');
-      let signed = false;
-      if (ticket)
-        try {
-          signed = !!current(ticket);
-        } catch {
-          signed = false;
-        }
+      const query = clean(params.get('q') || '');
+      if (params.has('q') && !normalize(query)) return null;
       return listing(
         {
+          query,
           category: params.get('scopeCategory') || undefined,
           brand: params.get('scopeBrand') || undefined,
         },
         parse(params),
-        signed,
+        signedIn(request),
         params.get('device') === 'mobile',
       );
     }),

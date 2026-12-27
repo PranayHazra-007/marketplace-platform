@@ -14,6 +14,7 @@ export function useListing(scope: Scope, q: RequestState, enabled = true) {
   const session = useCustomer((s) => s.session);
   const params = serialize(q);
   params.delete('view');
+  if (scope.query) params.set('q', scope.query);
   if (scope.category) params.set('scopeCategory', scope.category);
   if (scope.brand) params.set('scopeBrand', scope.brand);
   const [mobile, set] = useState(
@@ -44,12 +45,12 @@ export function useListing(scope: Scope, q: RequestState, enabled = true) {
       }),
   });
 }
-export function useDebounced<T>(value: T) {
+export function useDebounced<T>(value: T, wait = 220) {
   const [stable, set] = useState(value);
   useEffect(() => {
-    const id = setTimeout(() => set(value), 220);
+    const id = setTimeout(() => set(value), wait);
     return () => clearTimeout(id);
-  }, [value]);
+  }, [value, wait]);
   return stable;
 }
 export function useMetadata(
@@ -57,6 +58,7 @@ export function useMetadata(
   description: string,
   filtered = false,
   collection?: string,
+  query?: string,
 ) {
   useEffect(() => {
     const tags: HTMLElement[] = [];
@@ -75,11 +77,15 @@ export function useMetadata(
     link.href =
       window.location.origin +
       window.location.pathname +
-      (collection ? '?collection=' + collection : '');
+      (query
+        ? '?' + new URLSearchParams({ q: query })
+        : collection
+          ? '?collection=' + collection
+          : '');
     document.head.append(link);
     return () => {
       tags.forEach((t) => t.remove());
       link.remove();
     };
-  }, [title, description, filtered, collection]);
+  }, [title, description, filtered, collection, query]);
 }

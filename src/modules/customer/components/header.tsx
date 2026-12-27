@@ -1,6 +1,7 @@
+import SearchBar from '../search/SearchBar';
 import { useLogout } from '../auth/hooks';
-import { useState, useEffect, useRef, type ReactNode } from 'react';
-import { Link, useLocation, useNavigate, NavLink } from 'react-router-dom';
+import { useState, useEffect, type ReactNode } from 'react';
+import { Link, useLocation, NavLink } from 'react-router-dom';
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import {
   ChevronDown,
@@ -9,7 +10,6 @@ import {
   LayoutGrid,
   MapPin,
   Menu as Bars,
-  Search,
   ShoppingBag,
   UserRound,
   X,
@@ -152,46 +152,6 @@ function Delivery() {
     </ResponsiveDrawer>
   );
 }
-function SearchForm() {
-  const { search, set } = useCustomer(),
-    nav = useNavigate(),
-    input = useRef<HTMLInputElement>(null);
-  return (
-    <form
-      role="search"
-      className="sf-search"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (search.trim()) nav('/search?q=' + encodeURIComponent(search.trim()));
-      }}
-    >
-      <input
-        aria-label="Search products (preview)"
-        ref={input}
-        value={search}
-        onChange={(e) => set({ search: e.target.value })}
-        placeholder="Search products (preview)"
-        maxLength={120}
-        required
-      />
-      {search && (
-        <button
-          type="button"
-          aria-label="Clear search"
-          onClick={() => {
-            set({ search: '' });
-            input.current?.focus();
-          }}
-        >
-          <X size={18} />
-        </button>
-      )}
-      <button aria-label="Preview search" disabled={!search.trim()}>
-        <Search size={20} />
-      </button>
-    </form>
-  );
-}
 function Counter({ cart = false }: { cart?: boolean }) {
   const count = useCustomer((s) => (cart ? s.cartCount : s.wishlistCount)),
     name = cart ? 'Cart' : 'Wishlist';
@@ -264,7 +224,7 @@ export function Header({
             </ResponsiveDrawer>
           </div>
           <Logo config={config} />
-          <SearchForm />
+          <SearchBar key={path.key} config={config} />
           <div className="sf-flex sf-actions">
             <div className="sf-desktop">
               <Delivery />

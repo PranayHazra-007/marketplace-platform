@@ -1,3 +1,4 @@
+import { searchRows } from './search';
 import { catalogRows, brands, publicSources } from './storefront';
 import { listStores } from '@/modules/admin/sellers/shared/services/repository';
 import { flatten, type Category } from '@/modules/customer/types';
@@ -82,6 +83,7 @@ export async function listing(
       (!scope.category ||
         lineage.get(product.categorySlug)?.some((c) => c.slug === scope.category)),
   );
+  const search = scope.query ? searchRows(scope.query, context, lineage, brands) : undefined;
   const trending = context.some((x) => weekly.has(x.record.id));
   const entries: Entry[] = [];
   let min = Infinity,
@@ -102,7 +104,9 @@ export async function listing(
       (a) => a.flags.filterable && a.attribute.specifications && a.group?.active !== false,
     );
     const seller = stores.find((s) => s.sellerId === record.sellerId)?.slug ?? 'platform';
-    const variants = items.map((item) => {
+    const candidates = search ? items.filter((x) => search.scores.has(x.skuId)) : items;
+    if (!candidates.length) continue;
+    const variants = candidates.map((item) => {
       const sku = record.skus.find((s) => s.id === item.skuId)!;
       const price = deal?.min ?? item.price,
         mrp = deal?.mrp ?? sku.mrpMinor;
@@ -153,7 +157,13 @@ export async function listing(
           }
         }
       }
-      return { fields, price, mrp, image: item.image };
+      return {
+        fields,
+        price,
+        mrp,
+        image: item.image,
+        score: search?.scores.get(item.skuId)?.score,
+      };
     });
     entries.push({ product, variants, popular, sales: units });
   }
@@ -161,5 +171,11 @@ export async function listing(
   const order = ['category', 'brand', 'price', 'discount', 'rating', 'availability', 'seller'];
   const priority = (x: Facet) => (order.includes(x.key) ? order.indexOf(x.key) : 99);
   const facets = [...definitions.values()].sort((a, b) => priority(a) - priority(b));
-  return { ...evaluate(entries, facets, q), path, brand, count: entries.length };
+  return {
+    ...evaluate(entries, facets, q),
+    search: search?.info,
+    path,
+    brand,
+    count: entries.length,
+  };
 }

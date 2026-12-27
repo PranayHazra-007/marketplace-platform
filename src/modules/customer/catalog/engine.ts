@@ -3,6 +3,7 @@ import type { Product } from '../types';
 import type { Filters, Facet, RequestState } from './model';
 
 export type Variant = {
+  score?: number;
   price: number;
   mrp: number;
   image: string;
@@ -81,7 +82,13 @@ export function evaluate(entries: Entry[], definitions: Facet[], q: RequestState
       specs,
     };
     return [
-      { item, sales, popular, off: Math.max(...matched.map((v) => discount(v.price, v.mrp))) },
+      {
+        item,
+        sales,
+        popular,
+        score: Math.max(...matched.map((v) => v.score ?? 0)),
+        off: Math.max(...matched.map((v) => discount(v.price, v.mrp))),
+      },
     ];
   });
   const sort =
@@ -109,7 +116,9 @@ export function evaluate(entries: Entry[], definitions: Facet[], q: RequestState
       popularity: b.popular - a.popular,
       'best-sellers': b.sales - a.sales,
       discount: b.off - a.off,
-      recommended: Number(r.featured) - Number(p.featured),
+      recommended:
+        b.score - a.score ||
+        (a.score ? b.popular - a.popular : Number(r.featured) - Number(p.featured)),
     };
     return order[sort] || p.slug.localeCompare(r.slug);
   });

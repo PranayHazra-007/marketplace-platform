@@ -200,11 +200,11 @@ try {
             element: h(Layout),
             children: [
               {
-                path: path.slice(1),
+                path: path.slice(1).split('?')[0],
                 element:
                   mode === 'home'
                     ? h(Home)
-                    : mode === 'products'
+                    : mode === 'products' || mode === 'search'
                       ? h(Listing, { mode })
                       : mode
                         ? h(Catalog, { mode })
@@ -244,6 +244,34 @@ try {
     assert(render('/products', 'products').includes(products[0].name));
     assert(home.includes('/brand/') && home.includes('/products?collection='));
 
+    for (const term of ['hedphones', 'nothinginthecatalog']) {
+      const key = 'q=' + term;
+      const result = await (await fetch(base + 'storefront/catalog/listing?' + key)).json();
+      client.setQueryData(['storefront', 'listing', { query: term }, undefined, key], result);
+      const html = render('/search?' + key, 'search');
+      assert(html.includes(term));
+      assert(html.includes(term === 'hedphones' ? 'Did you mean' : 'No products found'));
+      assert(html.includes('role="combobox"'));
+    }
+    assert(render('/search', 'search').includes('Enter a product'));
+    const { default: Highlight } = await load('modules/customer/search/HighlightedText.tsx');
+    const safe = renderToStaticMarkup(
+      h(Highlight, { text: '<script>Tea</script> XL', query: 'Tea [.*] XL' }),
+    );
+    assert(
+      !safe.includes('<script>') &&
+        safe.includes('<mark>Tea</mark>') &&
+        safe.includes('<mark>XL</mark>'),
+    );
+    const history = createMemoryRouter([{ path: '/search', element: h('span') }], {
+      initialEntries: ['/search?q=white&view=list'],
+    });
+    await history.navigate('/search?q=lamp&page=2');
+    await history.navigate(-1);
+    assert.equal(history.state.location.search, '?q=white&view=list');
+    await history.navigate(1);
+    assert.equal(history.state.location.search, '?q=lamp&page=2');
+    history.dispose();
     assert(render('/oops').includes('Page not found'));
     assert(renderToStaticMarkup(h(ServiceUnavailable)).includes('Try again'));
     assert(renderToStaticMarkup(h(PageSkeleton)).includes('Loading'));

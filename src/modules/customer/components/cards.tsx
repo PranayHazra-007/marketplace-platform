@@ -1,3 +1,4 @@
+import HighlightedText from '../search/HighlightedText';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Package, Star } from 'lucide-react';
@@ -82,6 +83,8 @@ export function StockBadge({ available }: { available: boolean }) {
   return <span className="sf-stock">{availability(available)}</span>;
 }
 export function ProductCard({
+  query = '',
+  onOpen,
   p,
   config,
   detailed,
@@ -91,6 +94,8 @@ export function ProductCard({
 }: {
   p: Product;
   config: Config;
+  query?: string;
+  onOpen?: () => void;
   detailed?: boolean;
   isNew?: boolean;
   wishlist?: ReactNode;
@@ -98,7 +103,7 @@ export function ProductCard({
 }) {
   return (
     <article className="sf-product">
-      <Link to={'/product/' + p.slug}>
+      <Link onClick={onOpen} to={'/product/' + p.slug}>
         <div className="hp-image">
           <ProductImage {...p} />
           {p.secondary && (
@@ -109,9 +114,11 @@ export function ProductCard({
           {isNew ? <b>New</b> : p.featured && <b>Featured</b>}
         </div>
         <small>
-          {p.brand || p.category} · {p.store}
+          <HighlightedText text={p.brand || p.category} query={query} /> · {p.store}
         </small>
-        <h3>{p.name}</h3>
+        <h3>
+          <HighlightedText text={p.name} query={query} />
+        </h3>
         {detailed && (
           <div className="cat-copy">
             <p>{p.summary}</p>

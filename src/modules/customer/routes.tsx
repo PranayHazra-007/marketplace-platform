@@ -39,6 +39,7 @@ export const storefrontRoutes: RouteObject = {
       'category/:slug',
       'brands',
       'brand/:slug',
+      'search',
       'products',
       'product/:slug',
     ].map((path) => {
@@ -58,7 +59,6 @@ export const storefrontRoutes: RouteObject = {
       };
     }),
     ...planned('public', [
-      'search',
       'offers',
       'store/:sellerSlug',
       'cart',

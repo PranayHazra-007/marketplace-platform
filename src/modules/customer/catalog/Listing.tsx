@@ -1,3 +1,6 @@
+import { normalize } from '../search/model';
+import { SearchHelp, Recovery } from '../search/Results';
+import { track, useResultEvent } from '../search/service';
 import { useState, useEffect } from 'react';
 import { Link, useParams, useSearchParams, useOutletContext } from 'react-router-dom';
 import { ChevronRight, LayoutGrid, List, SlidersHorizontal } from 'lucide-react';
@@ -133,23 +136,38 @@ export default function Listing({ mode }: { mode: string }) {
   const { config } = useOutletContext<{ config: Config }>(),
     { slug } = useParams(),
     [params, set] = useSearchParams();
-  const scope = mode === 'category' ? { category: slug } : mode === 'brand' ? { brand: slug } : {};
+  const searching = mode === 'search';
   const state = parse(params, localStorage.getItem(viewKey));
+  if (!searching) delete state.query;
+  const term = state.query || '';
+  const scope = searching
+    ? { query: term }
+    : mode === 'category'
+      ? { category: slug }
+      : mode === 'brand'
+        ? { brand: slug }
+        : {};
+
   if (mode !== 'products') state.collection = undefined;
-  const q = useListing(scope, state);
+  const q = useListing(scope, state, !searching || !!normalize(term));
+  useResultEvent(term, q.isFetching || q.isPlaceholderData ? undefined : q.data?.total);
   const data = q.data,
     category = data?.path.at(-1),
     brand = data?.brand;
-  const title =
-    category?.name ||
-    brand?.name ||
-    (state.collection ? collections[state.collection] : 'All products');
+  const title = searching
+    ? term
+      ? 'Search results for “' + term + '”'
+      : 'Search products'
+    : category?.name ||
+      brand?.name ||
+      (state.collection ? collections[state.collection] : 'All products');
   const info = category ?? brand;
   useMetadata(
     (info?.metaTitle || title) + ' | ' + config.name,
     info?.metaDescription || info?.description || 'Browse ' + title + ' at ' + config.name,
-    !!count(state.filters) || state.page > 1 || state.sort !== 'recommended',
+    searching || !!count(state.filters) || state.page > 1 || state.sort !== 'recommended',
     state.collection,
+    term,
   );
   const canonical = serialize({
     ...state,
@@ -161,13 +179,21 @@ export default function Listing({ mode }: { mode: string }) {
   }, [corrected, set]);
   function update(part: Partial<RequestState>) {
     if (part.view) localStorage.setItem(viewKey, part.view);
+    if (part.filters && term) track('filtered', term);
     set(serialize({ ...state, page: part.view ? state.page : 1, ...part }), {
       preventScrollReset: true,
     });
   }
   const change = (filters: Filters) => update({ filters });
+  if (searching && !normalize(term)) return <Recovery />;
   if (q.error instanceof ApiError && q.error.status === 404) return <NotFound />;
-  if (!data && q.isError) return <ErrorState retry={() => q.refetch()} />;
+  if (!data && q.isError)
+    return (
+      <>
+        <h1>{title}</h1>
+        <ErrorState retry={() => q.refetch()} />
+      </>
+    );
   if (!data)
     return (
       <div className="cat-layout" aria-label="Loading filters and products" aria-busy="true">
@@ -220,108 +246,125 @@ export default function Listing({ mode }: { mode: string }) {
           {info && <small>{data.count} eligible products</small>}
         </div>
       </header>
+      {data.search && <SearchHelp info={data.search} />}
       {info?.banner && <img className="cat-banner" src={info.banner} alt={title} />}
       {!!category?.children.length && <Tiles items={category.children} />}
-      <div className="cat-layout" aria-busy={q.isFetching}>
-        <aside>
-          <div className="sf-row">
-            <h2>Filters ({count(state.filters)})</h2>
-            {!!count(state.filters) && <button onClick={() => change({})}>Clear all</button>}
-          </div>
-          <Panel filters={state.filters} facets={data.facets} config={config} change={change} />
-        </aside>
-        <section className="cat-results" aria-label="Products">
-          <div className="cat-toolbar">
-            <strong role="status">
-              {q.isFetching
-                ? 'Updating…'
-                : data.total + ' ' + (data.total === 1 ? 'product' : 'products')}
-            </strong>
-            <Mobile key={mode + slug} scope={scope} config={config} state={state} change={change} />
-            <select
-              aria-label="Sort products"
-              value={state.sort}
-              onChange={(e) => update({ sort: e.target.value as RequestState['sort'] })}
-            >
-              {Object.entries(sorts).map(([value, label]) => (
-                <option value={value} key={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-            <div>
-              {(['grid', 'list'] as const).map((v) => (
-                <button
-                  key={v}
-                  aria-label={v + ' view'}
-                  aria-pressed={state.view === v}
-                  onClick={() => update({ view: v })}
-                >
-                  {v === 'grid' ? <LayoutGrid size={17} /> : <List size={18} />}
-                </button>
-              ))}
+      {data.search && !data.count && !count(state.filters) ? (
+        <Recovery info={data.search} />
+      ) : (
+        <div className="cat-layout" aria-busy={q.isFetching}>
+          <aside>
+            <div className="sf-row">
+              <h2>Filters ({count(state.filters)})</h2>
+              {!!count(state.filters) && <button onClick={() => change({})}>Clear all</button>}
             </div>
-          </div>
-          <Chips filters={state.filters} change={change} facets={data.facets} />
-          {q.isError ? (
-            <ErrorState retry={() => q.refetch()} />
-          ) : data.items.length ? (
-            <>
-              <div className={'cat-' + state.view}>
-                {data.items.map((p) => (
-                  <ProductCard
-                    key={p.slug}
-                    p={p}
-                    detailed={state.view === 'list'}
-                    config={config}
-                    isNew={state.collection === 'new-arrivals'}
-                  />
+            <Panel filters={state.filters} facets={data.facets} config={config} change={change} />
+          </aside>
+          <section className="cat-results" aria-label="Products">
+            <div className="cat-toolbar">
+              <strong role="status">
+                {q.isFetching
+                  ? 'Updating…'
+                  : data.total + ' ' + (data.total === 1 ? 'product' : 'products')}
+              </strong>
+              <Mobile
+                key={mode + slug + term}
+                scope={scope}
+                config={config}
+                state={state}
+                change={change}
+              />
+              <select
+                aria-label="Sort products"
+                value={state.sort}
+                onChange={(e) => update({ sort: e.target.value as RequestState['sort'] })}
+              >
+                {Object.entries(sorts).map(([value, label]) => (
+                  <option value={value} key={value}>
+                    {searching && value === 'recommended' ? 'Relevance' : label}
+                  </option>
+                ))}
+              </select>
+              <div>
+                {(['grid', 'list'] as const).map((v) => (
+                  <button
+                    key={v}
+                    aria-label={v + ' view'}
+                    aria-pressed={state.view === v}
+                    onClick={() => update({ view: v })}
+                  >
+                    {v === 'grid' ? <LayoutGrid size={17} /> : <List size={18} />}
+                  </button>
                 ))}
               </div>
-              <div className="cat-bottom">
-                <label>
-                  Per page{' '}
-                  <select
-                    value={state.pageSize}
-                    onChange={(e) => update({ pageSize: +e.target.value })}
-                  >
-                    {sizes.map((n) => (
-                      <option key={n}>{n}</option>
-                    ))}
-                  </select>
-                </label>
-                <Pagination
-                  data={data}
-                  go={(page) => {
-                    update({ page });
-                    document.querySelector('.cat-toolbar')?.scrollIntoView({ block: 'start' });
-                  }}
-                />
-                <span>
-                  Page {data.page} of {data.pages}
-                </span>
-              </div>
-            </>
-          ) : (
-            <div className="sf-state">
-              <h2>No matching products</h2>
-              <p>
-                {data.count
-                  ? 'Try removing a filter or widening your price range.'
-                  : 'There are currently no eligible products here.'}
-              </p>
-              {!!count(state.filters) && (
-                <button className="sf-button" onClick={() => change({})}>
-                  Clear filters
-                </button>
-              )}
-              <Link to={category ? '/categories' : '/products'}>
-                {category ? 'Explore categories' : 'All products'}
-              </Link>
             </div>
-          )}
-        </section>
-      </div>
+            <Chips filters={state.filters} change={change} facets={data.facets} />
+            {q.isError ? (
+              <ErrorState retry={() => q.refetch()} />
+            ) : data.items.length ? (
+              <>
+                <div className={'cat-' + state.view}>
+                  {data.items.map((p) => (
+                    <ProductCard
+                      key={p.slug}
+                      query={term}
+                      onOpen={
+                        searching
+                          ? () => track('clicked', term, undefined, 'product/' + p.slug)
+                          : undefined
+                      }
+                      p={p}
+                      detailed={state.view === 'list'}
+                      config={config}
+                      isNew={state.collection === 'new-arrivals'}
+                    />
+                  ))}
+                </div>
+                <div className="cat-bottom">
+                  <label>
+                    Per page{' '}
+                    <select
+                      value={state.pageSize}
+                      onChange={(e) => update({ pageSize: +e.target.value })}
+                    >
+                      {sizes.map((n) => (
+                        <option key={n}>{n}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <Pagination
+                    data={data}
+                    go={(page) => {
+                      update({ page });
+                      document.querySelector('.cat-toolbar')?.scrollIntoView({ block: 'start' });
+                    }}
+                  />
+                  <span>
+                    Page {data.page} of {data.pages}
+                  </span>
+                </div>
+              </>
+            ) : (
+              <div className="sf-state">
+                <h2>No matching products</h2>
+                <p>
+                  {data.count
+                    ? 'Try removing a filter or widening your price range.'
+                    : 'There are currently no eligible products here.'}
+                </p>
+                {!!count(state.filters) && (
+                  <button className="sf-button" onClick={() => change({})}>
+                    Clear filters
+                  </button>
+                )}
+                <Link to={category ? '/categories' : '/products'}>
+                  {category ? 'Explore categories' : 'All products'}
+                </Link>
+              </div>
+            )}
+          </section>
+        </div>
+      )}
     </div>
   );
 }

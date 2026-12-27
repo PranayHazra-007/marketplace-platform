@@ -1,3 +1,5 @@
+import { clean } from '../search/model';
+import type { SearchInfo } from '../search/model';
 import type { Brand, Category, Product } from '../types';
 export const sorts = {
   recommended: 'Recommended',
@@ -19,9 +21,10 @@ export const collections = {
   deals: 'Deals',
 };
 export type Collection = keyof typeof collections;
-export type Scope = { category?: string; brand?: string };
+export type Scope = { query?: string; category?: string; brand?: string };
 export type Filters = Record<string, string[]>;
 export type RequestState = {
+  query?: string;
   filters: Filters;
   collection?: Collection;
   sort: keyof typeof sorts;
@@ -39,6 +42,7 @@ export type Facet = {
 };
 export type Directory = { categories: Category[]; brands: Brand[] };
 export type Listing = {
+  search?: SearchInfo;
   items: Product[];
   total: number;
   pages: number;
@@ -83,6 +87,7 @@ export function parse(params: URLSearchParams, preferred?: string | null): Reque
     collection = params.get('collection') ?? '',
     size = natural(params.get('pageSize'));
   return {
+    ...(params.has('q') ? { query: clean(params.get('q') || '') } : {}),
     filters,
     collection: Object.hasOwn(collections, collection) ? (collection as Collection) : undefined,
     sort: Object.hasOwn(sorts, sort) ? (sort as RequestState['sort']) : 'recommended',
@@ -93,6 +98,7 @@ export function parse(params: URLSearchParams, preferred?: string | null): Reque
 }
 export function serialize(q: RequestState) {
   const out = new URLSearchParams();
+  if (q.query) out.set('q', q.query);
   if (q.collection) out.set('collection', q.collection);
   for (const key of Object.keys(q.filters).sort())
     for (const value of [...q.filters[key]].sort()) out.append(key, value);

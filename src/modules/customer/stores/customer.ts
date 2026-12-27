@@ -6,7 +6,6 @@ type CustomerState = {
   initialized: boolean;
   cartCount: number;
   wishlistCount: number;
-  search: string;
   location: string;
   dismissed: string;
   drawer: boolean;
@@ -19,7 +18,6 @@ export const useCustomer = create<CustomerState>()(
       initialized: false,
       cartCount: 0,
       wishlistCount: 0,
-      search: '',
       location: '',
       dismissed: '',
       drawer: false,
