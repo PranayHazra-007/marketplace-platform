@@ -6,8 +6,8 @@ import {commit} from './customer-actions'
 import {customerData} from './customers'
 const now=()=>new Date().toISOString(),actor='Super Admin'
 const ref=(prefix:string)=>prefix+'-'+crypto.randomUUID().slice(0,12).toUpperCase()
-function transaction<T>(fn:()=>T){
-const keys=[orderKey,'commerce-admin-inventory-v1','commerce-admin-warehouses-v1','commerce-admin-customers-v1']
+export function orderTransaction<T>(fn:()=>T,additionalKeys:string[]=[]){
+const keys=[...additionalKeys,orderKey,'commerce-admin-inventory-v1','commerce-admin-warehouses-v1','commerce-admin-customers-v1']
 const prior=keys.map(key=>localStorage.getItem(key))
 try{return fn()}catch(error){
 keys.forEach((key,i)=>{const old=prior[i];if(old!==localStorage.getItem(key)){if(old===null)localStorage.removeItem(key);else localStorage.setItem(key,old)}})
@@ -29,8 +29,10 @@ function paymentOK(o:Order,s:Store){
 return o.method==='Cash on Delivery'?s.settings.allowCOD:o.payment==='Paid'||!s.settings.requirePrepaidSuccess&&o.payment!=='Failed'
 }
 function validate(o:Order,s:Store){
+if(o.customerId||o.source!=='Storefront'){
 const {snap}=buyer(o.customerId,s.settings)
 check(snap.orderEligible||!s.settings.requireCustomer,'Customer no longer eligible.')
+}
 check(paymentOK(o,s),'Review payment or COD confirmation policy.')
 const available=catalog()
 for(const i of o.items.filter(i=>progress(o,i).eligible)){
@@ -38,8 +40,8 @@ check(available.some(c=>c.skuId===i.skuId&&c.productId===i.productId&&c.sellerId
 }
 return available
 }
-function allocate(o:Order,s:Store,warehouseId='',itemId='',quantity?:number){
-check(o.confirmed&&!o.hold&&!reviewing(o),'Confirm order and clear holds and reviews first.')
+function allocate(o:Order,s:Store,warehouseId='',itemId='',quantity?:number,atCheckout=false){
+check((o.confirmed||atCheckout)&&!o.hold&&!reviewing(o),'Confirm order and clear holds and reviews first.')
 const choices=validate(o,s),cfg=s.settings,network=warehouse.dispatchNetwork()
 const before=aggregate(o)
 check(before.unallocated>0,'No unallocated items.')
@@ -78,7 +80,7 @@ if(remaining&&!o.exceptions.some(x=>activeIssue(x)&&x.type==='Insufficient Stock
 function confirmOrder(o:Order,s:Store){
 check(!o.confirmed&&!o.hold&&!reviewing(o)&&aggregate(o).count,'Only eligible pending orders can be confirmed.')
 validate(o,s);o.confirmed=true;log(o,'Order confirmed','','','Pending','Confirmed')
-if(s.settings.reserveAt==='Confirmation')allocate(o,s)
+if(s.settings.reserveAt==='Confirmation'&&aggregate(o).unallocated)allocate(o,s)
 }
 function move(o:Order,t:Shipment,action:string,s:Store,quantity?:number){
 check(!o.hold&&!reviewing(o)&&advance(t.stage)===action,'Invalid stage, active hold or pending cancellation.')
@@ -168,7 +170,7 @@ check(cmd.ids.length&&new Set(cmd.ids).size===cmd.ids.length,'Select distinct or
 if(cmd.ids.length>1)check(['allocate','confirm','hold'].includes(cmd.action),'Action requires individual review.')
 for(const id of cmd.ids){
 const o=s.orders.find(o=>o.id===id)
-check(o&&o.source==='Admin','Historical orders are read-only.')
+check(o&&(o.source==='Admin'||o.source==='Storefront'),'Historical orders are read-only.')
 const a=aggregate(o)
 check(a.count&&a.status!=='Completed','Order is closed.')
 if(cmd.action==='confirm')confirmOrder(o,s)
@@ -181,7 +183,7 @@ else throw Error('Unknown order action')
 return cmd.ids[0]
 }
 const o=s.orders.find(o=>o.id===cmd.id||o.shipments.some(x=>x.id===cmd.id)||o.cancellations.some(x=>x.id===cmd.id)||o.exceptions.some(x=>x.id===cmd.id))
-check(o&&o.source==='Admin','Order not found or archived snapshot.')
+check(o&&(o.source==='Admin'||o.source==='Storefront'),'Order not found or archived snapshot.')
 if(cmd.action==='note'){
 const old=o.notes.find(n=>n.id===cmd.noteId)
 check(cmd.content.trim()&&cmd.category.trim()&&(!cmd.noteId||old?.by===actor),'Enter a category and content for an editable note.')
@@ -213,7 +215,7 @@ task.stage='Failed Delivery';task.updated=now();issue(o,'Failed Delivery','Revie
 return o.id
 }
 export function execute(cmd:Command){
-return transaction(()=>{
+return orderTransaction(()=>{
 const s=readOrders()
 const id=run(s,cmd)
 saveOrders(s)
@@ -226,7 +228,25 @@ if(!o||!t)return action==='dispatch'?warehouse.dispatchOutbound(id):action==='ca
 check(action!=='cancel','Request cancellation from the linked customer order.')
 if(action!=='dispatch')check(lines.length===1&&lines[0].skuId===o.items.find(i=>i.id===t.itemId)?.skuId,'Check linked SKU.')
 if(action==='dispatch'&&t.stage==='Packed'){
-transaction(()=>{const s=readOrders();run(s,{id:t.id,action:'ready'});run(s,{id:t.id,action:'dispatch'});saveOrders(s)})
+orderTransaction(()=>{const s=readOrders();run(s,{id:t.id,action:'ready'});run(s,{id:t.id,action:'dispatch'});saveOrders(s)})
 }else execute({id:t.id,action,quantity:lines[0]?.quantity})
 return warehouse.outboundDetail(id)
+}
+
+export function commitStorefrontOrder(build:(id:string,s:Store)=>Order){
+ const s=readOrders()
+ check(s.settings.allowCreation,'Order creation is disabled.')
+ const id=s.settings.numberFormat.replace('{SEQ}',String(++s.sequence))
+ check(!s.orders.some(x=>x.id===id||x.items.some(i=>i.groupId===id))&&!customerData().orders.some(o=>o.id===id),'Duplicate order number.')
+ const order=build(id,s)
+ const event=(type:string,description='',reference=id)=>order.events.unshift({id:ref('EV'),type,description,reference,previous:'',next:'',by:'Storefront',date:now()})
+ if(order.customerId)buyer(order.customerId,s.settings)
+ else check(!s.settings.requireCustomer,'Sign in before placing an order.')
+ event('Order placed');event('Seller orders generated',[...new Set(order.items.map(i=>i.groupId))].join(', '))
+ event(order.payment==='Paid'?'Mock payment successful':'COD collection pending',order.method,order.paymentRef)
+ allocate(order,s,'','',undefined,true)
+ check(aggregate(order).unallocated===0,'Full reservation is required for storefront orders.')
+ if(!s.settings.manualConfirmation)confirmOrder(order,s)
+ s.orders.push(order);saveOrders(s)
+ return order
 }

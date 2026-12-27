@@ -1,3 +1,4 @@
+import { demoZones } from './payment-config';
 import { z } from 'zod';
 import { current } from './customer-auth';
 import { CartError, cart, cartCatalog } from './cart';
@@ -191,7 +192,7 @@ export async function fulfillment(
     ),
   );
 }
-async function resolve(d: Draft, token: string | null, mobile: boolean, zones: Zone[]) {
+async function resolve(d: Draft, token: string | null, mobile: boolean, zones?: Zone[]) {
   const issues: Issue[] = [];
   const customer = auth(token);
   if (!customer && orderSettings().requireCustomer)
@@ -254,7 +255,13 @@ async function resolve(d: Draft, token: string | null, mobile: boolean, zones: Z
   }
   if (!d.address || !d.email)
     issues.push({ code: 'ADDRESS', message: 'Enter valid contact and delivery details.' });
-  const parcels = context ? await fulfillment(context, d.address, zones) : [];
+  const parcels = context
+    ? await fulfillment(
+        context,
+        d.address,
+        zones ?? demoZones.filter((zone) => !!d.address && zone.pins.includes(d.address.pin)),
+      )
+    : [];
   const selectedMethods = parcels.map((p) => p.methods.find((m) => m.id === d.selections[p.id]));
   const shipping =
     parcels.length && selectedMethods.every(Boolean)
@@ -343,7 +350,7 @@ export async function startCheckout(
         (x.browser === browser && x.owner === draft.owner && x.mode === draft.mode)
       )
         delete data[key];
-    const view = await resolve(draft, token, mobile, []);
+    const view = await resolve(draft, token, mobile);
     data[draft.id] = draft;
     write(data);
     return view;
@@ -355,7 +362,7 @@ export async function checkout(
   browser: string,
   mobile: boolean,
   action?: Action,
-  zones: Zone[] = [],
+  zones?: Zone[],
 ) {
   const run = async () => {
     const who = auth(token),

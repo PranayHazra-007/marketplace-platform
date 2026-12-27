@@ -1,15 +1,16 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { toast } from 'sonner';
+import { startPayment, paymentPointer } from '../payment/service';
+import { demoDeliveryPin } from '../payment/model';
 import { Logo, ConfirmationDialog } from '../components/common';
 import { ProductImage } from '../components/cards';
 import { currency } from '../utils';
 import { useCustomer } from '../stores/customer';
 import type { Config } from '../types';
 import { AddressPicker, AddressText } from './AddressForm';
-import { addressBook, preparePayment, type View } from './service';
-import type { AddressInput, PaymentContext } from './model';
+import { addressBook, type View } from './service';
+import type { AddressInput } from './model';
 type Update = (path: string, body?: unknown, method?: string) => Promise<boolean>;
 const steps = [
   ['address', 'Delivery address'],
@@ -114,6 +115,9 @@ function AddressStep({ data, busy, update }: { data: View; busy: boolean; update
     <div className="co-stack">
       <section className="co-panel co-stack">
         <h2>Delivery details</h2>
+        {import.meta.env.DEV && (
+          <small>Use PIN {demoDeliveryPin} to try the demo shipping route.</small>
+        )}
         {!token && <Link to="/login?next=/checkout/address">Sign in to use saved addresses</Link>}
         {token && book.isPending && <p role="status">Loading saved addresses?</p>}
         {book.isError && (
@@ -283,9 +287,9 @@ function Review({
   update: Update;
 }) {
   const token = useCustomer((s) => s.session?.token);
+  const nav = useNavigate();
   const [code, set] = useState(''),
     [preparing, prepare] = useState(false),
-    [ready, setReady] = useState<PaymentContext>(),
     [error, setError] = useState('');
   return (
     <div className="co-stack">
@@ -364,10 +368,11 @@ function Review({
           onClick={async () => {
             prepare(true);
             setError('');
-            setReady(undefined);
             try {
-              setReady(await preparePayment(data.id, token));
-              toast.success('Checkout context prepared');
+              const payment = await startPayment(data.id, token);
+              if (useCustomer.getState().session?.token !== token) return;
+              sessionStorage.setItem(paymentPointer, payment.id);
+              nav('/checkout/payment');
             } catch (e) {
               setError(e instanceof Error ? e.message : 'Could not prepare payment.');
               void update('/validate');
@@ -378,11 +383,8 @@ function Review({
         >
           Prepare payment
         </button>
-        {ready && ready.version === data.version && !data.issues.length && (
-          <p role="status">Payment context ready ? {currency(ready.summary.payable, config)}</p>
-        )}
         {error && <p role="alert">{error}</p>}
-        <small>Payment and order confirmation are available in the next phase.</small>
+        <small>Payment runs in simulation mode.</small>
       </section>
     </div>
   );

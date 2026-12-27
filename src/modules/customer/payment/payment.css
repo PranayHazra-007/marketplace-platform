@@ -1,0 +1,123 @@
+.pm-page,
+.pm-stack,
+.pm-panel,
+.pm-options,
+.pm-attempt {
+  display: grid;
+  min-width: 0;
+  gap: 16px;
+}
+.pm-page {
+  gap: 22px;
+}
+.pm-panel,
+.pm-note {
+  padding: clamp(14px, 2vw, 24px);
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+}
+.pm-note {
+  background: var(--mist);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pm-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(230px, 340px);
+  align-items: start;
+  gap: 20px;
+}
+.pm-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.pm-page a:not(.sf-logo),
+.pm-page button:not(.sf-button) {
+  color: var(--pine);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pm-options legend,
+.pm-panel h2 {
+  font-size: 20px;
+  font-weight: 650;
+  margin-bottom: 8px;
+}
+.pm-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  margin-top: 8px;
+  cursor: pointer;
+}
+.pm-option:has(:checked) {
+  background: var(--mist);
+  border-color: var(--pine);
+}
+.pm-option small,
+.pm-panel address span {
+  display: block;
+}
+.pm-options input {
+  accent-color: var(--pine);
+}
+.pm-options select {
+  display: block;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid var(--edge);
+  margin-top: 5px;
+  width: 100%;
+}
+.pm-attempt h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pm-attempt dl div {
+  display: grid;
+  grid-template-columns: minmax(100px, 35%) 1fr;
+  gap: 8px;
+  padding: 7px 0;
+}
+.pm-attempt dd {
+  overflow-wrap: anywhere;
+}
+.pm-summary {
+  position: sticky;
+  top: 24px;
+}
+.pm-summary > strong,
+.pm-confirm > strong {
+  font-size: 25px;
+}
+.pm-confirm {
+  justify-items: start;
+  background: var(--mist);
+}
+.pm-item {
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: start;
+  padding: 12px 0;
+  border-top: 1px solid var(--edge);
+}
+@media (max-width: 760px) {
+  .pm-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pm-summary {
+    position: static;
+  }
+  .pm-options select {
+    font-size: 16px;
+  }
+}

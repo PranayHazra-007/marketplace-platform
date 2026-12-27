@@ -17,7 +17,7 @@ const [warehouseId,select]=useState(''),[quantity,set]=useState(n),op=useOperati
 return <Panel title={item.sku+' · '+n+' remaining'}><div className="cu-line"><Select title="Warehouse" empty="Automatic" value={warehouseId} set={select} options={[...new Set(sites.map(s=>s.warehouseId))].map(id=>({id,name:sites.find(s=>s.warehouseId===id)!.warehouse+' · '+sites.filter(x=>x.warehouseId===id).reduce((v,x)=>v+x.available,0)+' available'}))}/><label>Quantity<input type="number" min={1} max={n} value={quantity} onChange={e=>set(Number(e.target.value))}/></label><Button disabled={op.pending} onClick={()=>op.run({action:'allocate',ids:[item.parentId],itemId:item.id,warehouseId,quantity})}>Reserve & create outbound</Button></div></Panel>}
 const labels={pick:'Pick',pack:'Pack',ready:'Ready for dispatch',dispatch:'Dispatch',transit:'In transit',out:'Out for delivery',deliver:'Confirm delivery'}
 export function Fulfillment({o,focus}:{o:Order;focus:string}){
-const catalog=useCatalog(),op=useOperation(),active=o.source==='Admin'&&o.confirmed&&!o.hold&&!reviewing(o)
+const catalog=useCatalog(),op=useOperation(),active=(o.source==='Admin'||o.source==='Storefront')&&o.confirmed&&!o.hold&&!reviewing(o)
 return <>{!focus&&active&&o.items.map(i=>{const n=progress(o,i).unallocated;return n>0&&<Allocate key={i.id+n} item={i} n={n} sites={catalog.data?.find(x=>x.skuId===i.skuId)?.sites??[]}/>})}
 {!o.shipments.length&&<Panel>No linked shipments. Confirm eligible orders before allocation.</Panel>}
 {o.shipments.filter(t=>!focus||t.id===focus).map(t=>{

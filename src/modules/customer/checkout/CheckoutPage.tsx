@@ -151,14 +151,6 @@ export default function CheckoutPage() {
   const next = '/checkout?mode=' + (candidate?.mode ?? mode);
   const locked = data?.issues.some((i) => i.code === 'AUTH');
   const gone = q.error instanceof ApiError && [404, 410].includes(q.error.status);
-  if (currentStep === 'payment')
-    return (
-      <section className="co-panel">
-        <h1>Payment preparation</h1>
-        <p>Payment opens in the next phase.</p>
-        <Link to="/checkout/review">Return to checkout review</Link>
-      </section>
-    );
   if (candidate && q.isPending && !claim) return <PageSkeleton />;
   if (!data || gone || data.expires <= now || claim)
     return (

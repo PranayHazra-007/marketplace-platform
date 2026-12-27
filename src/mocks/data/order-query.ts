@@ -75,7 +75,7 @@ if(f.parent&&f.parent!==o.id)continue
 if(selected&&!selected.has(o.id))continue
 if(o.source==='Dashboard'&&(mode==='exceptions'||f.severity))continue
 const date=o.created.length===10?o.created:todayKey(new Date(o.created))
-const a=aggregate(o),amount=a.total-a.adjustment,editable=o.source==='Admin',open=a.status!=='Completed'&&a.count>0
+const a=aggregate(o),amount=a.total-a.adjustment,editable=(o.source==='Admin'||o.source==='Storefront'),open=a.status!=='Completed'&&a.count>0
 const due=o.method!=='Cash on Delivery'&&o.payment!=='Paid'&&open
 const delayed=open&&now-Date.parse(o.created)>settings.delayHours*3600000
 const exceptions=o.exceptions.filter(activeIssue)

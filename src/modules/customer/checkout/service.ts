@@ -5,7 +5,7 @@ const root = '/customer/checkout/session';
 export const pointer = 'checkout-active-v1';
 export type View = Session & { quote?: string };
 export type Pointer = { id: string; mode: Intent['mode']; owner?: string };
-function headers(token?: string) {
+export function headers(token?: string) {
   let browser = sessionStorage.getItem(browserKey);
   if (!browser) {
     browser = crypto.randomUUID();

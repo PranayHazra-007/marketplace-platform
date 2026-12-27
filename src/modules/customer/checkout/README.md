@@ -1,6 +1,6 @@
 # Customer checkout ? Phase 09
 
-Choose Proceed to checkout from the cart or Buy now from Product Details. The router uses /checkout, /checkout/address, /checkout/shipping and /checkout/review. /checkout/payment displays the next phase status. Entry URLs accept mode=cart or mode=buy-now. Buy Now starts from a selected product and SKU.
+Choose Proceed to checkout from the cart or Buy now from Product Details. The router uses /checkout, /checkout/address, /checkout/shipping and /checkout/review. /checkout/payment opens the simulation for a validated checkout. Entry URLs accept mode=cart or mode=buy-now. Buy Now starts from a selected product and SKU.
 
 ## Architecture
 
@@ -13,7 +13,7 @@ The checkout record stores references and validated contact and address snapshot
 
 Cart-mode checkout captures only explicitly selected lines. Changes to these lines require starting again from the cart. Buy Now captures one independent selection. Current prices and availability are recalculated. A changed quote requires acknowledgement. The cart and order ledger are unchanged by checkout preparation.
 
-Shipping shows separate fulfillment groups, supported methods and estimates where destination rules exist. The current fixture has no destination zones or published coupons. Physical shipping stays unconfirmed and blocks payment preparation. A valid PIN alone establishes format. Tax uses the existing mock order settings and SKU pricing. Business GST registration, gift services and real payment methods depend on future configured data and workflows.
+Shipping shows separate fulfillment groups, supported methods and estimates where destination rules exist. In development, PIN 700091 resolves to the synthetic delivery zone. Other PINs stay blocked when delivery is unconfirmed. No published coupons are configured. A valid PIN alone establishes format. Tax uses the existing mock order settings and SKU pricing. Business GST registration, gift services and real payment methods depend on future configured data and workflows.
 
 ## Mock API
 

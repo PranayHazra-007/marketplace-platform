@@ -12,7 +12,7 @@ const start:Record<string,string>={'seller-orders':'Seller orders',fulfillment:'
 export default function Details({section}:{section:string}){
 const {id=''}=useParams(),[params,set]=useSearchParams(),q=useOrder(id),op=useOperation(),rules=useRules()
 if(!q.data)return <Wait query={q}/>
-const o=q.data,a=aggregate(o),admin=o.source==='Admin',open=admin&&a.count>0&&a.status!=='Completed',ids=[o.id],cfg=rules.data?.settings
+const o=q.data,a=aggregate(o),admin=(o.source==='Admin'||o.source==='Storefront'),open=admin&&a.count>0&&a.status!=='Completed',ids=[o.id],cfg=rules.data?.settings
 const tab=params.get('tab')||start[section]||'Overview'
 const enabled=open&&!o.hold&&!reviewing(o),paid=o.method==='Cash on Delivery'?cfg?.allowCOD:o.payment==='Paid'||(!cfg?.requirePrepaidSuccess&&o.payment!=='Failed')
 return <Page title={id} description={o.created+' · '+o.source+(admin?'':' · Read-only historical snapshot')} actions={<><Go to={section}>Back to list</Go>{id!==o.id&&<Go to={'list/'+o.id}>{o.id}</Go>}<Go to={'/admin/customers/list/'+o.customerId}>Customer profile</Go></>}>

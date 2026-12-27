@@ -371,3 +371,28 @@ export async function cart(
   };
   return command && navigator.locks ? navigator.locks.request(key, async () => run()) : run();
 }
+
+export function removePurchased(
+  customer: string | undefined,
+  lines: Pick<Line, 'id' | 'productId' | 'variantId' | 'seller' | 'quantity'>[],
+) {
+  const data = read(),
+    owner = customer ? 'customer:' + customer : 'guest',
+    record = data[owner];
+  if (!record) return;
+  let changed = false;
+  record.items = record.items.flatMap((line) => {
+    const purchased = lines.find(
+      (x) => x.id === line.id && identity({ ...line, ...x }) === identity(line),
+    );
+    if (!purchased) return [line];
+    changed = true;
+    return line.quantity > purchased.quantity
+      ? [{ ...line, quantity: line.quantity - purchased.quantity }]
+      : [];
+  });
+  if (changed) {
+    record.version++;
+    localStorage.setItem(key, JSON.stringify(dbSchema.parse(data)));
+  }
+}

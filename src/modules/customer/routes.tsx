@@ -4,6 +4,8 @@ import type { RouteObject } from 'react-router-dom';
 import { CheckoutLayout, CustomerAccountLayout } from './layouts/Boundaries';
 import { NotFound, ServiceUnavailable, PageSkeleton } from './components/feedback';
 import Placeholder from './pages/Placeholder';
+const Payment = lazy(() => import('./payment/PaymentPage'));
+const Confirmation = lazy(() => import('./payment/OrderConfirmationPage'));
 const Checkout = lazy(() => import('./checkout/CheckoutPage'));
 const Cart = lazy(() => import('./cart/CartPage'));
 const Wishlist = lazy(() => import('./wishlist/WishlistPage'));
@@ -114,18 +116,23 @@ export const storefrontRoutes: RouteObject = {
     {
       element: <CheckoutLayout />,
       children: [
-        ...[
-          'checkout',
-          'checkout/address',
-          'checkout/shipping',
-          'checkout/review',
-          'checkout/payment',
-        ].map((path) => ({
+        ...['checkout', 'checkout/address', 'checkout/shipping', 'checkout/review'].map((path) => ({
           path,
           handle: { title: 'Checkout', layout: 'checkout' },
           element: <Checkout />,
         })),
-        ...planned('checkout', ['order-success/:orderId']),
+        ...['checkout/payment', 'checkout/payment/pending', 'checkout/payment/failed'].map(
+          (path) => ({
+            path,
+            handle: { title: 'Payment', layout: 'checkout' },
+            element: <Payment />,
+          }),
+        ),
+        {
+          path: 'order-success/:orderId',
+          handle: { title: 'Order confirmation', layout: 'checkout' },
+          element: <Confirmation />,
+        },
       ],
     },
     ...['seller/*', 'delivery/*', '*'].map((path) => ({
