@@ -24,6 +24,7 @@ export type Category = Metadata & {
 };
 export type Brand = Metadata & { slug: string; name: string; logo: string | null };
 export type Product = {
+  publicId?: string;
   summary?: string;
   specs?: string[];
   slug: string;

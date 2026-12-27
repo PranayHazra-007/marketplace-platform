@@ -108,6 +108,25 @@ export function recommendations(row: Row, rows: Row[], exclude: Set<string>, lim
     .slice(0, limit)
     .map((x) => x.item);
 }
+export function productOffer(
+  product: Row['product'],
+  signed: boolean,
+  mobile: boolean,
+  now: number,
+) {
+  const slug = product.slug;
+  const campaigns = fallback.campaigns
+    .filter((c) => c.automatic && c.start && c.end && Object.hasOwn(c.prices, slug))
+    .sort((a, b) => a.order - b.order);
+  const campaign = campaigns.find(
+    (c) => visible(c, signed, mobile, now) && dealItems([product], c).length,
+  );
+  const changes = campaigns
+    .flatMap((c) => [c.start, c.end])
+    .map((t) => Date.parse(t || ''))
+    .filter((t) => t > now);
+  return { campaign, changes };
+}
 export async function productDetails(
   slug: string,
   history: string[] = [],
@@ -121,16 +140,7 @@ export async function productDetails(
   const { product, record: p, effective, valid, items } = row;
   const settings = orderSettings();
   const seller = listStores({ status: 'active' }).find((s) => s.sellerId === p.sellerId);
-  const campaigns = fallback.campaigns
-    .filter((c) => c.automatic && c.start && c.end && Object.hasOwn(c.prices, slug))
-    .sort((a, b) => a.order - b.order);
-  const campaign = campaigns.find(
-    (c) => visible(c, signed, mobile, now) && dealItems([product], c).length,
-  );
-  const changes = campaigns
-    .flatMap((c) => [c.start, c.end])
-    .map((t) => Date.parse(t || ''))
-    .filter((t) => t > now);
+  const { campaign, changes } = productOffer(product, signed, mobile, now);
   const specs = specifications(row);
   const skus = p.skus.filter(
     (s) =>

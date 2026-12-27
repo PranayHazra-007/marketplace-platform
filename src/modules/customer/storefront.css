@@ -818,3 +818,35 @@
 .sf-product a:focus-visible .hp-image > span[aria-hidden] {
   opacity: 1;
 }
+
+.sf-product {
+  position: relative;
+  min-width: 0;
+}
+.sf-product > .wl-heart {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  width: 42px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 2px 10px #172c241a;
+}
+.sf .wl-heart[aria-pressed='true'] {
+  color: #ae2747;
+}
+.sf .wl-counter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 42px;
+  min-height: 44px;
+}
+.sf .wl-counter.active svg {
+  fill: currentColor;
+}
+.sf .sf-bottom .wl-counter small {
+  font-size: 11px;
+  right: 3px;
+}

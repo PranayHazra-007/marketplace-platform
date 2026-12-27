@@ -1,3 +1,4 @@
+import { WishlistButton } from '../wishlist/WishlistButton';
 import HighlightedText from '../search/HighlightedText';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
@@ -92,6 +93,7 @@ export function ProductCard({
   config,
   detailed,
   isNew,
+  variantId,
   wishlist,
   cart,
 }: {
@@ -101,12 +103,20 @@ export function ProductCard({
   onOpen?: () => void;
   detailed?: boolean;
   isNew?: boolean;
+  variantId?: string;
   wishlist?: ReactNode;
   cart?: ReactNode;
 }) {
   return (
     <article className="sf-product">
-      <Link onClick={onOpen} to={'/product/' + p.slug}>
+      <Link
+        onClick={onOpen}
+        to={
+          '/product/' +
+          p.slug +
+          (variantId ? '?' + new URLSearchParams({ variant: variantId }) : '')
+        }
+      >
         <div className="hp-image">
           <ProductImage {...p} />
           {p.secondary && (
@@ -136,7 +146,7 @@ export function ProductCard({
           {p.reviews && p.rating !== null ? <small>({p.reviews} reviews)</small> : null}
         </div>
       </Link>
-      {wishlist}
+      {wishlist ?? <WishlistButton productId={p.publicId} name={p.name} variantId={variantId} />}
       {cart}
     </article>
   );

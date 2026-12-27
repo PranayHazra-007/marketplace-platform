@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useCustomer } from '../../stores/customer';
 import { useLogout } from '../hooks';
 export default function Account() {
@@ -8,6 +9,7 @@ export default function Account() {
     <section className="ca-account">
       <div className="sf-row">
         <h1>My account</h1>
+        <Link to="/account/wishlist">My wishlist</Link>
         <button className="sf-button" disabled={logout.isPending} onClick={() => logout.mutate()}>
           Sign out
         </button>
@@ -37,7 +39,7 @@ export default function Account() {
               'Profile',
               'Addresses',
               'My orders',
-              'Wishlist',
+
               'Returns',
               'Reviews',
               'Notifications',

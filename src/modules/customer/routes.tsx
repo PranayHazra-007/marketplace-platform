@@ -4,6 +4,8 @@ import type { RouteObject } from 'react-router-dom';
 import { CheckoutLayout, CustomerAccountLayout } from './layouts/Boundaries';
 import { NotFound, ServiceUnavailable, PageSkeleton } from './components/feedback';
 import Placeholder from './pages/Placeholder';
+const Wishlist = lazy(() => import('./wishlist/WishlistPage'));
+const Shared = lazy(() => import('./wishlist/SharedPage'));
 const Storefront = lazy(() => import('./layouts/StorefrontLayout'));
 const Home = lazy(() => import('./home/HomePage'));
 const Directory = lazy(() => import('./catalog/Directory'));
@@ -62,7 +64,7 @@ export const storefrontRoutes: RouteObject = {
       'offers',
       'store/:sellerSlug',
       'cart',
-      'wishlist',
+
       'about',
       'contact',
       'faq',
@@ -72,17 +74,29 @@ export const storefrontRoutes: RouteObject = {
       'shipping-policy',
       'return-policy',
     ]),
+
+    { path: 'wishlist', handle: { title: 'My wishlist', layout: 'public' }, element: <Wishlist /> },
+    {
+      path: 'wishlist/shared/:shareId',
+      handle: { title: 'Shared wishlist', layout: 'public' },
+      element: <Shared />,
+    },
     authRoutes,
     {
       element: <CustomerAccountLayout />,
       children: [
+        {
+          path: 'account/wishlist',
+          handle: { title: 'My wishlist', layout: 'account' },
+          element: <Wishlist />,
+        },
         accountRoute,
         ...planned('account', [
           'account/profile',
           'account/addresses',
           'account/orders',
           'account/orders/:orderId',
-          'account/wishlist',
+
           'account/returns',
           'account/reviews',
           'account/notifications',

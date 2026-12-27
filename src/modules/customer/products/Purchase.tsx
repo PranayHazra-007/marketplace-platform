@@ -1,3 +1,4 @@
+import { WishlistButton } from '../wishlist/WishlistButton';
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
@@ -252,18 +253,25 @@ export function Purchase({
         <button disabled={!actions.buy || !input} onClick={() => input && actions.buy?.(input)}>
           Buy now
         </button>
-        <button
-          aria-label="Wishlist"
-          aria-pressed={wish?.selected ?? false}
-          disabled={!wish || wish.busy}
-          onClick={() => wish?.toggle(data.id)}
-        >
-          {wish?.busy ? 'Saving…' : <Heart fill={wish?.selected ? 'currentColor' : 'none'} />}
-        </button>
+        {wish ? (
+          <button
+            aria-label="Wishlist"
+            aria-pressed={wish?.selected ?? false}
+            disabled={!wish || wish.busy}
+            onClick={() => wish?.toggle(data.id)}
+          >
+            {wish?.busy ? 'Saving…' : <Heart fill={wish?.selected ? 'currentColor' : 'none'} />}
+          </button>
+        ) : (
+          <WishlistButton
+            productId={data.id}
+            name={data.product.name}
+            variantId={data.axes.length ? v?.id : undefined}
+            disabled={!!v && !v.limit}
+          />
+        )}
       </div>
-      {!actions.cart && !actions.buy && !wish && (
-        <small>Cart, checkout and wishlist are coming soon.</small>
-      )}
+      {!actions.cart && !actions.buy && !wish && <small>Cart and checkout are coming soon.</small>}
       {data.physical && input && (
         <Checker
           key={qty + '-' + pin}

@@ -1,4 +1,4 @@
-# Customer storefront · Phases 01–06
+# Customer storefront · Phases 01–07
 
 Run `npm run dev` in client with the existing development mock API enabled. Open `/` for the store and `/admin/login` for staff. The router replaces the former root redirect. Both interfaces use the same providers, QueryClient, toast host and MSW worker.
 
@@ -21,10 +21,11 @@ Run `npm run dev` in client with the existing development mock API enabled. Open
 | --- | --- |
 | Storefront and catalog | /, /categories, /category/:slug, /products, /brands, /brand/:slug, /product/:slug?variant=… |
 | Search | /search?q=headphones |
-| Pending public | /offers, /store/:sellerSlug, /cart, /wishlist |
+| Pending public | /offers, /store/:sellerSlug, /cart |
+| [Wishlist](wishlist/README.md) | /wishlist, /account/wishlist (protected), /wishlist/shared/:shareId |
 | Pending information | /about, /contact, /faq, /help, /terms-and-conditions, /privacy-policy, /shipping-policy, /return-policy |
 | Customer access | /login, /register, /forgot-password, /verify-email, /verify-phone, /reset-password, /account-locked, /account |
-| Protected placeholders | /account/profile, /account/addresses, /account/orders, /account/orders/:orderId, /account/wishlist, /account/returns, /account/reviews, /account/notifications, /account/support, /account/settings |
+| Protected placeholders | /account/profile, /account/addresses, /account/orders, /account/orders/:orderId, /account/returns, /account/reviews, /account/notifications, /account/support, /account/settings |
 | Pending checkout | /checkout, /checkout/address, /checkout/shipping, /checkout/payment, /order-success/:orderId |
 | Reserved | /seller/*, /delivery/* |
 

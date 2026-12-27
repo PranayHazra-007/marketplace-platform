@@ -56,7 +56,10 @@ export async function brands() {
       : await listBrands();
   return records.filter((b) => b.active).sort((a, b) => a.displayOrder - b.displayOrder);
 }
-export async function catalogRows(active?: Awaited<ReturnType<typeof brands>>) {
+export async function catalogRows(
+  active?: Awaited<ReturnType<typeof brands>>,
+  outOfStock?: Set<string>,
+) {
   const enabled = active ?? (await brands()),
     categories = reachableCategories().filter((c) => c.storefrontVisible);
   const choices = catalog(),
@@ -107,7 +110,19 @@ export async function catalogRows(active?: Awaited<ReturnType<typeof brands>>) {
       )
       .sort((a, b) => a.price - b.price);
     const first = items[0];
-    if (!first) continue;
+    if (!first) {
+      if (
+        choices.some(
+          (x) =>
+            x.productId === p.id &&
+            valid.has(x.skuId) &&
+            Number.isSafeInteger(x.price) &&
+            x.price >= 0,
+        )
+      )
+        outOfStock?.add(p.id);
+      continue;
+    }
     const sku = p.skus.find((s) => s.id === first.skuId)!;
     const media = p.media.find((m) => m.src === first.image);
     const max = items[items.length - 1].price;
@@ -118,6 +133,7 @@ export async function catalogRows(active?: Awaited<ReturnType<typeof brands>>) {
       items,
       brandSlug: brand?.slug ?? '',
       product: {
+        publicId: p.id,
         name: p.name,
         slug: p.slug,
         category: category.name,

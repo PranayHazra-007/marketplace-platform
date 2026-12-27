@@ -3,11 +3,12 @@ import { PageSkeleton } from '../components/feedback';
 import { useCustomer } from '../stores/customer';
 import { safeDestination } from './contracts';
 export function CustomerProtectedRoute() {
+  const context = useOutletContext();
   const { initialized, session } = useCustomer(),
     l = useLocation();
   if (!initialized) return <PageSkeleton />;
   return session && session.expires > Date.now() ? (
-    <Outlet />
+    <Outlet context={context} />
   ) : (
     <Navigate
       replace

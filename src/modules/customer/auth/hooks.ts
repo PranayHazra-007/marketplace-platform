@@ -78,7 +78,7 @@ export function useLogout() {
     onSettled: (_, error) => {
       storeTicket(null);
       sessionStorage.removeItem(flowKey);
-      set({ session: null, initialized: true, cartCount: 0, wishlistCount: 0 });
+      set({ session: null, initialized: true, cartCount: 0 });
       client.removeQueries({ queryKey: ['customer-private'] });
       nav('/', { replace: true });
       if (error) toast.error('Signed out locally. Session revocation could not be confirmed.');

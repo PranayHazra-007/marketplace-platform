@@ -1,3 +1,4 @@
+import { useWishlistCount } from '../wishlist/useWishlist';
 import SearchBar from '../search/SearchBar';
 import { useLogout } from '../auth/hooks';
 import { useState, useEffect, type ReactNode } from 'react';
@@ -75,7 +76,10 @@ function Account() {
           <Menu.Item asChild>
             <Link to="/account">My account</Link>
           </Menu.Item>
-          {['My orders', 'Wishlist', 'Saved addresses', 'Customer support'].map((label) => (
+          <Menu.Item asChild>
+            <Link to="/account/wishlist">Wishlist</Link>
+          </Menu.Item>
+          {['My orders', 'Saved addresses', 'Customer support'].map((label) => (
             <Menu.Item disabled key={label}>
               {label}
               <small>Coming soon</small>
@@ -92,6 +96,9 @@ function Account() {
           </Menu.Item>
           <Menu.Item asChild>
             <Link to="/register">Create account</Link>
+          </Menu.Item>
+          <Menu.Item asChild>
+            <Link to="/wishlist">Wishlist</Link>
           </Menu.Item>
         </>
       )}
@@ -152,17 +159,38 @@ function Delivery() {
     </ResponsiveDrawer>
   );
 }
-function Counter({ cart = false }: { cart?: boolean }) {
-  const count = useCustomer((s) => (cart ? s.cartCount : s.wishlistCount)),
-    name = cart ? 'Cart' : 'Wishlist';
+function SavedLink({ mobile = false }: { mobile?: boolean }) {
+  const count = useWishlistCount(),
+    signed = useCustomer((s) => !!s.session),
+    path = useLocation().pathname;
+  return (
+    <NavLink
+      className={
+        'sf-counter wl-counter' +
+        (['/wishlist', '/account/wishlist'].includes(path) ? ' active' : '')
+      }
+      to={signed ? '/account/wishlist' : '/wishlist'}
+      aria-label={'Wishlist, ' + count + ' saved'}
+    >
+      <Heart />
+      <span aria-live="polite" aria-atomic="true">
+        {mobile && 'Wishlist'}
+        {count > 0 && <small>{count}</small>}
+        <span className="sr-only">{count} items saved</span>
+      </span>
+    </NavLink>
+  );
+}
+function Counter() {
+  const count = useCustomer((s) => s.cartCount);
   return (
     <button
       disabled
-      title={name + ' coming soon'}
-      aria-label={name + ', ' + count + ' items, coming soon'}
+      title="Cart coming soon"
+      aria-label={'Cart, ' + count + ' items, coming soon'}
       className="sf-counter"
     >
-      {cart ? <ShoppingBag /> : <Heart />}
+      <ShoppingBag />
       <small>{count}</small>
     </button>
   );
@@ -231,9 +259,9 @@ export function Header({
             </div>
             <Account />
             <div className="sf-desktop">
-              <Counter />
+              <SavedLink />
             </div>
-            <Counter cart />
+            <Counter />
           </div>
         </div>
         <nav aria-label="Shop" className="sf-desktop sf-nav">
@@ -297,10 +325,7 @@ export function BottomBar() {
         <LayoutGrid />
         Categories
       </NavLink>
-      <button disabled>
-        <Heart />
-        Wishlist
-      </button>
+      <SavedLink mobile />
       <button disabled>
         <ShoppingBag />
         Cart ({count})
