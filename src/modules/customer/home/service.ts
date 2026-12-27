@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { apiRequest } from '@/services/api/client';
+import { ApiError, apiRequest } from '@/services/api/client';
 import type { HomeResponse, Subscription } from './model';
 import { useCustomer } from '../stores/customer';
 import { recent, recentKey } from './history';
@@ -19,6 +19,9 @@ function listen(fn: () => void) {
   return () => m.removeEventListener('change', fn);
 }
 export function useHome() {
+  return usePersonalized<HomeResponse>('home');
+}
+export function usePersonalized<T extends { refreshAt?: number }>(path: string) {
   const { session, initialized } = useCustomer();
   const mobile = useSyncExternalStore(
     listen,
@@ -27,14 +30,15 @@ export function useHome() {
   );
   const device = mobile ? 'mobile' : 'desktop';
   const query = useQuery({
-    queryKey: ['storefront', 'home', session?.id ?? 'guest', device],
+    queryKey: ['storefront', path, session?.id ?? 'guest', device],
     enabled: initialized,
     staleTime: 0,
     gcTime: 0,
+    retry: (attempt, error) => !(error instanceof ApiError && error.status === 404) && attempt < 2,
     queryFn: ({ signal }) => {
       const params = new URLSearchParams({ device });
       for (const slug of recent(session?.id)) params.append('view', slug);
-      return apiRequest<HomeResponse>('/storefront/home?' + params, {
+      return apiRequest<T>('/storefront/' + path + '?' + params, {
         headers: headers(session?.token),
         signal,
       });
@@ -48,7 +52,7 @@ export function useHome() {
       Math.min(2147483647, Math.max(100, data.refreshAt - Date.now() + 50)),
     );
     return () => clearTimeout(timer);
-  }, [refetch, data?.refreshAt]);
+  }, [refetch, data?.refreshAt, query.dataUpdatedAt]);
   return {
     ...query,
     clear: () => {

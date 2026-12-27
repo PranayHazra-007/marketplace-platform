@@ -24,6 +24,7 @@ export function ProductImage({
   art?: number | null;
   alt: string;
 }) {
+  const [loaded, mark] = useState('');
   const [resolved, set] = useState<{ ref: string; url: string }>();
   useEffect(() => {
     if (!image) return;
@@ -50,6 +51,8 @@ export function ProductImage({
         loading={priority ? 'eager' : 'lazy'}
         fetchPriority={priority ? 'high' : 'auto'}
         className="sf-art"
+        aria-busy={loaded !== resolved.url}
+        onLoad={() => mark(resolved.url)}
         src={resolved.url}
         alt={alt}
         onError={() => set(undefined)}

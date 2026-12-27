@@ -1,4 +1,4 @@
-import { type ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Link } from 'react-router-dom';
 import { ChevronRight, Layers3, Minus, Plus, X } from 'lucide-react';
@@ -14,11 +14,23 @@ export function Logo({ config }: { config: Config }) {
     </Link>
   );
 }
-export function Breadcrumbs({ title }: { title: string }) {
+export function Breadcrumbs({
+  title,
+  parents = [],
+}: {
+  title: string;
+  parents?: { name: string; to: string }[];
+}) {
   return (
     <nav aria-label="Breadcrumb" className="sf-flex">
       <Link to="/">Home</Link>
       <ChevronRight size={15} />
+      {parents.map((c) => (
+        <Fragment key={c.to}>
+          <Link to={c.to}>{c.name}</Link>
+          <ChevronRight size={15} />
+        </Fragment>
+      ))}
       <span aria-current="page">{title}</span>
     </nav>
   );
@@ -104,16 +116,24 @@ export function QuantitySelector({
         type="button"
         aria-label="Decrease quantity"
         disabled={value <= 1}
-        onClick={() => onChange(value - 1)}
+        onClick={() => onChange(Number.isFinite(value) ? Math.max(1, value - 1) : 1)}
       >
         <Minus />
       </button>
-      <output aria-label="Quantity">{value}</output>
+      <input
+        type="number"
+        min={1}
+        max={max}
+        step={1}
+        aria-label="Quantity"
+        value={Number.isFinite(value) ? value : ''}
+        onChange={(e) => onChange(e.target.valueAsNumber)}
+      />
       <button
         type="button"
         aria-label="Increase quantity"
         disabled={value >= max}
-        onClick={() => onChange(value + 1)}
+        onClick={() => onChange(Number.isFinite(value) ? Math.min(max, value + 1) : 1)}
       >
         <Plus />
       </button>

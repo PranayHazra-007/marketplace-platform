@@ -34,6 +34,10 @@ export function useSubmitSearch() {
         undefined,
         selection.product ? 'product/' + selection.product.slug : selection.to?.slice(1),
       );
+    if (selection?.product) {
+      navigate('/product/' + selection.product.slug);
+      return;
+    }
     if (selection?.to) {
       navigate(selection.to);
       return;

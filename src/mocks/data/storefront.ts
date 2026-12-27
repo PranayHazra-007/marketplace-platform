@@ -63,6 +63,7 @@ export async function catalogRows(active?: Awaited<ReturnType<typeof brands>>) {
     state = readAttributeState();
   const configs = new Map<string, ReturnType<typeof categoryConfiguration>>();
   const results: {
+    valid: Set<string>;
     product: Product;
     effective: ReturnType<typeof categoryConfiguration>['effective'];
     record: ReturnType<typeof allProducts>[number];
@@ -98,7 +99,11 @@ export async function catalogRows(active?: Awaited<ReturnType<typeof brands>>) {
     const items = choices
       .filter(
         (x) =>
-          x.productId === p.id && valid.has(x.skuId) && x.sites.some((site) => site.available > 0),
+          Number.isSafeInteger(x.price) &&
+          x.price >= 0 &&
+          x.productId === p.id &&
+          valid.has(x.skuId) &&
+          x.sites.some((site) => site.available > 0),
       )
       .sort((a, b) => a.price - b.price);
     const first = items[0];
@@ -107,6 +112,7 @@ export async function catalogRows(active?: Awaited<ReturnType<typeof brands>>) {
     const media = p.media.find((m) => m.src === first.image);
     const max = items[items.length - 1].price;
     results.push({
+      valid,
       effective,
       record: p,
       items,
@@ -120,7 +126,14 @@ export async function catalogRows(active?: Awaited<ReturnType<typeof brands>>) {
         store: first.store,
         image: first.image,
         alt: media?.alt || p.name,
-        art: p.id === 'product-classic-cotton-tee' ? 9 : first.index,
+        art:
+          p.id === 'product-classic-cotton-tee'
+            ? 9
+            : /^product-(studio-headphones|terra-lamp|stride-sneakers|glow-serum|form-yoga-mat|harvest-coffee|axis-watch|canvas-tote|flow-bottle)$/.test(
+                  p.id,
+                )
+              ? first.index
+              : null,
         min: first.price,
         max,
         mrp:

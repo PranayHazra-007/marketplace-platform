@@ -11,7 +11,7 @@ Run npm run dev in client. Try /search?q=wireless, /search?q=hedphones, /search?
 
 ## API and privacy
 
-GET /api/storefront/catalog/listing?q=... returns the Phase 04 response plus search metadata. GET /api/storefront/search/suggestions?q=... returns limited public matches. GET /api/storefront/search/trending returns eligible frequently submitted catalog terms or suggested categories. Corrections and related searches travel with the listing. Product suggestions submit the product name. Category and brand suggestions navigate directly.
+GET /api/storefront/catalog/listing?q=... returns the Phase 04 response plus search metadata. GET /api/storefront/search/suggestions?q=... returns limited public matches. GET /api/storefront/search/trending returns eligible frequently submitted catalog terms or suggested categories. Corrections and related searches travel with the listing. Product suggestions open the product details page. Category and brand suggestions navigate directly.
 
 The last eight submissions are stored on the current device, scoped to guest or the current customer. Clear or remove them from the empty search field. Browser storage is visible to anyone with local access. Avoid entering sensitive data. There is no server sync or merge on sign-in.
 

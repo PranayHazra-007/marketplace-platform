@@ -1,3 +1,4 @@
+import { productDetails, delivery } from '../data/product-details';
 import { z } from 'zod';
 import { recordEvent, trending } from '../data/search';
 import { clean, normalize, settings } from '@/modules/customer/search/model';
@@ -31,6 +32,30 @@ function signedIn(request: Request) {
 }
 export const storefrontHandlers = [
   ...homeHandlers,
+  http.get(base + 'products/:slug/details', ({ params, request }) =>
+    serve(() => {
+      const search = new URL(request.url).searchParams;
+      return productDetails(
+        String(params.slug),
+        search.getAll('view').slice(0, 20),
+        signedIn(request),
+        search.get('device') === 'mobile',
+      );
+    }),
+  ),
+  http.post(base + 'delivery/check', async ({ request }) => {
+    const body = z
+      .object({
+        pin: z.string().regex(/^[1-9][0-9]{5}$/),
+        slug: z.string().min(1),
+        skuId: z.string().min(1),
+        quantity: z.number().int().positive(),
+      })
+      .safeParse(await request.json().catch(() => null));
+    return body.success
+      ? serve(() => delivery(body.data))
+      : new HttpResponse(null, { status: 422 });
+  }),
   http.get(base + 'search/trending', () =>
     serve(async () => trending(await publicSources.products())),
   ),

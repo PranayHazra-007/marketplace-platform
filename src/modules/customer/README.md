@@ -1,4 +1,4 @@
-# Customer storefront · Phases 01–05
+# Customer storefront · Phases 01–06
 
 Run `npm run dev` in client with the existing development mock API enabled. Open `/` for the store and `/admin/login` for staff. The router replaces the former root redirect. Both interfaces use the same providers, QueryClient, toast host and MSW worker.
 
@@ -10,7 +10,7 @@ Run `npm run dev` in client with the existing development mock API enabled. Open
 - `components/cards.tsx` provides product and category cards, stock, rating, image, price and discount components. Product actions are optional slots.
 - `components/common.tsx` provides headers, breadcrumbs, quantity and Radix dialog primitives. `components/feedback.tsx` contains loading, empty, retry, service unavailable and not found states.
 - [Dynamic homepage](home/README.md) owns / and consumes the shared public catalog.
-- `pages/Catalog.tsx` keeps the read-only product preview. [Catalog](catalog/README.md) owns category and brand directories and listings. `pages/Placeholder.tsx` labels future pages.
+- `pages/Catalog.tsx` loads the [product details page](products/README.md). [Catalog](catalog/README.md) owns category and brand directories and listings. `pages/Placeholder.tsx` labels future pages.
 - `types.ts`, `utils.ts`, `services/storefront.ts` and `stores/customer.ts` define public models, money helpers, query keys and guest state. Only the delivery PIN preference and dismissed announcement are persisted under storefront-preferences-v1. A PIN does not guarantee service.
 - `storefront.css` scopes tokens and styles under sf-prefixed selectors. Breakpoints are 1100, 760 and 480 CSS pixels. `tee.svg` illustrates the seeded cotton tee. Other seeded pictures reuse the shared product sprite. Uploaded media uses the existing IndexedDB resolver.
 - New files under src/mocks are `data/storefront.ts`, `handlers/storefront.ts` and `storefront-check.mjs`. Existing changes are limited to src/app/router/index.tsx, src/mocks/browser.ts and src/main.tsx.
@@ -19,7 +19,7 @@ Run `npm run dev` in client with the existing development mock API enabled. Open
 
 | State | Paths |
 | --- | --- |
-| Storefront and catalog | /, /categories, /category/:slug, /products, /brands, /brand/:slug, /product/:slug (preview) |
+| Storefront and catalog | /, /categories, /category/:slug, /products, /brands, /brand/:slug, /product/:slug?variant=… |
 | Search | /search?q=headphones |
 | Pending public | /offers, /store/:sellerSlug, /cart, /wishlist |
 | Pending information | /about, /contact, /faq, /help, /terms-and-conditions, /privacy-policy, /shipping-policy, /return-policy |
